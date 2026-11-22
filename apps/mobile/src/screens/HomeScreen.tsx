@@ -1,71 +1,260 @@
 import type { CompositeScreenProps } from '@react-navigation/native';
-import type { NativeStackNavigationProp, NativeStackScreenProps } from '@react-navigation/native-stack';
 import type { BottomTabScreenProps } from '@react-navigation/bottom-tabs';
-import { StatusBar } from 'expo-status-bar';
+import type { NativeStackNavigationProp, NativeStackScreenProps } from '@react-navigation/native-stack';
+import { useCallback } from 'react';
 import { StyleSheet, Text, View } from 'react-native';
+import { StatusBar } from 'expo-status-bar';
 import TopActions from '../components/TopActions';
-import { Button, Card, ListItem, Screen, SectionHeader } from '../components/ui';
+import {
+  Avatar,
+  Card,
+  EmptyState,
+  ErrorState,
+  ListItem,
+  Screen,
+  SectionHeader,
+  Skeleton,
+  StatCard,
+  StatusBadge
+} from '../components/ui';
 import { translations } from '../constants/translations';
 import { useApp } from '../context/AppContext';
-import type { MainTabParamList, StudentStackParamList } from '../types/navigation';
+import { useApiData } from '../hooks/useApiData';
+import { getDashboard, getProfile } from '../services/studentApi';
+import type { StudentDashboardResponse, StudentProfileResponse } from '../types/studentApi';
+import type { MainTabParamList, MoreStackParamList, StudentStackParamList } from '../types/navigation';
 
 type HomeScreenProps = CompositeScreenProps<
   BottomTabScreenProps<MainTabParamList, 'Home'>,
   NativeStackScreenProps<StudentStackParamList, 'MainTabs'>
 >;
 
-export default function HomeScreen({ navigation }: HomeScreenProps) {
-  const { theme, themeName, language } = useApp();
+type DashboardData = {
+  dashboard: StudentDashboardResponse;
+  profile: StudentProfileResponse;
+};
+
+function getFirstName(fullName: string): string {
+  return fullName.trim().split(/\s+/)[0] ?? '';
+}
+
+function formatGpa(value: number, language: 'ru' | 'en' | 'kk'): string {
+  const locale = { ru: 'ru-RU', en: 'en-US', kk: 'kk-KZ' }[language];
+  return new Intl.NumberFormat(locale, {
+    minimumFractionDigits: 2,
+    maximumFractionDigits: 2
+  }).format(value);
+}
+
+function DashboardSkeleton() {
+  const { themeName, language } = useApp();
   const t = translations[language];
-  const libraryTitle = t.services[0][0];
-  const studentNavigation = navigation.getParent<NativeStackNavigationProp<StudentStackParamList>>();
 
   return (
     <Screen>
       <StatusBar style={themeName === 'dark' ? 'light' : 'dark'} />
       <TopActions showLogout={false} />
-      <Card variant="alt" style={styles.hero}>
-        <Text style={[theme.typography.caption, { color: theme.colors.accent, fontWeight: '700' }]}>
-          {t.portalEyebrow}
-        </Text>
-        <Text style={[theme.typography.title, { color: theme.colors.text }]}>
-          {t.campusHubTitle}
-        </Text>
-        <Text style={[theme.typography.body, { color: theme.colors.textMuted }]}>
-          {t.campusSubtitle}
-        </Text>
+      <Card variant="alt">
+        <View style={styles.heroRow}>
+          <Skeleton width={64} height={64} rounded accessibilityLabel={t.dashboard.loading} />
+          <View style={styles.heroCopy}>
+            <Skeleton width="45%" accessibilityLabel={t.dashboard.loading} />
+            <Skeleton width="78%" height={26} accessibilityLabel={t.dashboard.loading} />
+          </View>
+        </View>
+      </Card>
+      <View style={styles.statsGrid}>
+        {Object.values(t.dashboard.stats).map((label) => (
+          <Skeleton key={label} height={112} width="48%" accessibilityLabel={t.dashboard.loading} />
+        ))}
+      </View>
+      <Card><Skeleton height={150} accessibilityLabel={t.dashboard.loading} /></Card>
+      <Card><Skeleton height={120} accessibilityLabel={t.dashboard.loading} /></Card>
+    </Screen>
+  );
+}
+
+export default function HomeScreen({ navigation }: HomeScreenProps) {
+  const { theme, themeName, language, role } = useApp();
+  const t = translations[language];
+  const studentNavigation = navigation.getParent<NativeStackNavigationProp<StudentStackParamList>>();
+  const fetchDashboard = useCallback(async (): Promise<DashboardData> => {
+    const [dashboard, profile] = await Promise.all([getDashboard(), getProfile()]);
+    return { dashboard, profile };
+  }, []);
+  const { data, status, error, refresh, isRefreshing } = useApiData(
+    fetchDashboard,
+    role === 'STUDENT'
+  );
+
+  const openMore = (screen: keyof MoreStackParamList) => {
+    studentNavigation?.navigate('More', { screen });
+  };
+
+  if (role !== 'STUDENT') {
+    return (
+      <Screen>
+        <StatusBar style={themeName === 'dark' ? 'light' : 'dark'} />
+        <TopActions showLogout={false} />
+        <EmptyState
+          icon="school-outline"
+          text={t.dashboard.studentOnlyMessage}
+          accessibilityLabel={t.dashboard.studentOnlyMessage}
+        />
+      </Screen>
+    );
+  }
+
+  if (!data && status === 'loading') {
+    return <DashboardSkeleton />;
+  }
+
+  if (!data && status === 'error') {
+    return (
+      <Screen>
+        <StatusBar style={themeName === 'dark' ? 'light' : 'dark'} />
+        <TopActions showLogout={false} />
+        <ErrorState
+          message={t.dashboard.loadError}
+          retryLabel={t.dashboard.retry}
+          onRetry={() => { void refresh(); }}
+        />
+      </Screen>
+    );
+  }
+
+  if (!data) {
+    return <DashboardSkeleton />;
+  }
+
+  const { dashboard, profile } = data;
+  const firstName = getFirstName(profile.fullName) || t.dashboard.defaultName;
+  const lessonTypes: Record<string, string> = t.dashboard.lessonTypes;
+  const priorities: Record<string, string> = t.dashboard.priorities;
+  const debtCount = dashboard.academicDebtsCount;
+
+  return (
+    <Screen refreshing={isRefreshing} onRefresh={() => { void refresh(); }}>
+      <StatusBar style={themeName === 'dark' ? 'light' : 'dark'} />
+      <TopActions showLogout={false} />
+      {status === 'error' ? (
+        <ErrorState
+          message={t.dashboard.loadError}
+          retryLabel={t.dashboard.retry}
+          onRetry={() => { void refresh(); }}
+        />
+      ) : null}
+
+      <Card variant="alt">
+        <View style={styles.heroRow}>
+          <Avatar
+            name={profile.fullName}
+            photoUri={profile.photoUrl}
+            size={64}
+            accessibilityLabel={t.dashboard.avatarLabel(firstName)}
+          />
+          <View style={styles.heroCopy}>
+            <Text style={[theme.typography.caption, { color: theme.colors.accent }]}>
+              {t.portalEyebrow}
+            </Text>
+            <Text style={[theme.typography.title, { color: theme.colors.text }]}>
+              {t.dashboard.greeting(firstName)}
+            </Text>
+          </View>
+        </View>
       </Card>
 
-      <SectionHeader title={t.homeQuickAccess} />
+      <View style={styles.statsGrid}>
+        <StatCard
+          label={t.dashboard.stats.gpa}
+          value={formatGpa(dashboard.gpa, language)}
+          icon="school-outline"
+          accessibilityLabel={`${t.dashboard.stats.gpa}: ${formatGpa(dashboard.gpa, language)}`}
+        />
+        <StatCard
+          label={t.dashboard.stats.currentSemester}
+          value={dashboard.currentSemester
+            ? String(dashboard.currentSemester.number)
+            : t.dashboard.noCurrentSemester}
+          icon="calendar-month-outline"
+        />
+        <StatCard
+          label={t.dashboard.stats.earnedCredits}
+          value={String(dashboard.earnedCredits)}
+          icon="book-check-outline"
+        />
+        <StatCard
+          label={t.dashboard.stats.academicDebts}
+          value={String(debtCount)}
+          icon="alert-circle-outline"
+        />
+      </View>
+      {debtCount > 0 ? (
+        <StatusBadge label={t.dashboard.debtsWarning(debtCount)} variant="warning" />
+      ) : null}
+
+      <SectionHeader title={t.dashboard.nextLessons} />
+      <Card>
+        {dashboard.nextLessons.length === 0 ? (
+          <EmptyState icon="calendar-blank-outline" text={t.dashboard.emptyLessons} />
+        ) : dashboard.nextLessons.slice(0, 3).map(({ lesson }) => (
+          <ListItem
+            key={lesson.id}
+            icon="book-open-page-variant-outline"
+            title={lesson.subject.name}
+            subtitle={t.dashboard.lessonDetails(
+              t.dashboard.classroom(lesson.classroom.building, lesson.classroom.roomNumber),
+              lessonTypes[lesson.lessonType] ?? t.dashboard.unknownLessonType
+            )}
+            rightValue={t.dashboard.timeRange(lesson.startTime, lesson.endTime)}
+          />
+        ))}
+      </Card>
+
+      <SectionHeader title={t.dashboard.importantNotifications} />
+      <Card>
+        {dashboard.importantUnreadNotifications.length === 0 ? (
+          <EmptyState icon="bell-check-outline" text={t.dashboard.emptyNotifications} />
+        ) : dashboard.importantUnreadNotifications.map((notification) => (
+          <ListItem
+            key={notification.id}
+            icon="bell-outline"
+            title={notification.title}
+            subtitle={notification.body}
+            rightValue={priorities[notification.priority] ?? t.dashboard.priorities.NORMAL}
+          />
+        ))}
+      </Card>
+
+      <SectionHeader title={t.moreTitle} />
       <Card>
         <ListItem
-          icon="bookshelf"
-          title={t.openLibrary}
-          subtitle={libraryTitle}
-          onPress={() => studentNavigation?.navigate('Details', {
-            serviceId: 'library',
-            title: libraryTitle
-          })}
+          icon="newspaper-variant-outline"
+          title={t.moreNews}
+          onPress={() => openMore('News')}
+        />
+        <ListItem
+          icon="star-outline"
+          title={t.moreFavorites}
+          onPress={() => openMore('Favorites')}
+        />
+        <ListItem
+          icon="calendar-check-outline"
+          title={t.moreEventRegistration}
+          onPress={() => openMore('EventRegistration')}
         />
         <ListItem
           icon="view-grid-outline"
-          title={t.homeMoreTitle}
-          subtitle={t.homeMoreSubtitle}
-          onPress={() => studentNavigation?.navigate('More')}
+          title={t.moreServices}
+          onPress={() => openMore('Services')}
         />
-        <View style={styles.moreAction}>
-          <Button
-            label={t.moreTitle}
-            icon="arrow-right"
-            onPress={() => studentNavigation?.navigate('More')}
-          />
-        </View>
       </Card>
     </Screen>
   );
 }
 
 const styles = StyleSheet.create({
-  hero: { gap: 10 },
-  moreAction: { paddingTop: 4 }
+  heroRow: { flexDirection: 'row', alignItems: 'center', gap: 14 },
+  heroCopy: { flex: 1, gap: 6 },
+  statsGrid: { flexDirection: 'row', flexWrap: 'wrap', gap: 12 }
 });

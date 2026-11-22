@@ -26,7 +26,7 @@ import { useApp } from '../context/AppContext';
 type PreviewSegment = 'month' | 'term' | 'year';
 
 export default function DesignPreviewScreen() {
-  const { theme, language, profile } = useApp();
+  const { theme, language } = useApp();
   const t = translations[language];
   const preview = t.designPreview;
   const [selectedSegment, setSelectedSegment] = useState<PreviewSegment>('term');
@@ -149,7 +149,6 @@ export default function DesignPreviewScreen() {
         <View style={styles.avatarRow}>
           <Avatar
             name={preview.avatarName}
-            photoUri={profile.photoUri}
             accessibilityLabel={preview.avatarLabel}
           />
           <Text style={[theme.typography.body, { color: theme.colors.text }]}>

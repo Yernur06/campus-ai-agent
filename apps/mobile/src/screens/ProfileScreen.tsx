@@ -1,15 +1,31 @@
 import type { CompositeScreenProps } from '@react-navigation/native';
 import type { BottomTabScreenProps } from '@react-navigation/bottom-tabs';
 import type { NativeStackNavigationProp, NativeStackScreenProps } from '@react-navigation/native-stack';
+import { useCallback, useEffect, useState } from 'react';
+import { Alert, StyleSheet, Text, View } from 'react-native';
 import { StatusBar } from 'expo-status-bar';
-import { useState, type ReactNode } from 'react';
-import { Alert, KeyboardAvoidingView, Platform, Pressable, ScrollView, StyleSheet, Text, TextInput, View, type KeyboardTypeOptions } from 'react-native';
 import ProfilePhoto from '../components/ProfilePhoto';
 import TopActions from '../components/TopActions';
+import {
+  Avatar,
+  Button,
+  Card,
+  EmptyState,
+  ErrorState,
+  ListItem,
+  Screen,
+  SectionHeader,
+  Skeleton,
+  StatCard,
+  StatusBadge,
+  type StatusVariant
+} from '../components/ui';
 import { translations } from '../constants/translations';
 import { useApp } from '../context/AppContext';
-import { ListItem } from '../components/ui';
-import type { AcademicStatus, Gender, StudyForm, StudyLanguage, StudentProfile } from '../types/student';
+import { useApiData } from '../hooks/useApiData';
+import { getLocalProfilePhoto, saveLocalProfilePhoto } from '../services/localProfilePhoto';
+import { getProfile } from '../services/studentApi';
+import type { StudentProfileResponse } from '../types/studentApi';
 import type { MainTabParamList, StudentStackParamList } from '../types/navigation';
 
 type ProfileScreenProps = CompositeScreenProps<
@@ -17,219 +33,264 @@ type ProfileScreenProps = CompositeScreenProps<
   NativeStackScreenProps<StudentStackParamList, 'MainTabs'>
 >;
 
-type ProfileFieldProps = {
-  label: string;
-  value: string;
-  emptyValue: string;
-  theme: ReturnType<typeof useApp>['theme'];
-  editing: boolean;
-  onChangeText?: (value: string) => void;
-  keyboardType?: KeyboardTypeOptions;
-  maxLength?: number;
-  secureTextEntry?: boolean;
-  trailing?: ReactNode;
-  trailingBelow?: boolean;
+const ACADEMIC_STATUS_VARIANTS: Record<string, StatusVariant> = {
+  STUDYING: 'success',
+  ACADEMIC_LEAVE: 'warning',
+  GRADUATE: 'neutral',
+  EXPELLED: 'danger'
 };
 
-function ProfileField({
-  label,
-  value,
-  emptyValue,
-  theme,
-  editing,
-  onChangeText,
-  keyboardType = 'default',
-  maxLength,
-  secureTextEntry = false,
-  trailing,
-  trailingBelow = false
-}: ProfileFieldProps) {
+function ProfileSkeleton() {
+  const { theme, themeName, language } = useApp();
+  const t = translations[language];
+
   return (
-    <View style={[styles.fieldCard, { backgroundColor: theme.colors.surface, borderColor: theme.colors.border }]}>
-      <Text style={[styles.fieldLabel, { color: theme.colors.mutedText }]}>{label}</Text>
-      <View style={styles.fieldValueRow}>
-        {editing && onChangeText ? (
-          <TextInput
-            value={value}
-            onChangeText={onChangeText}
-            keyboardType={keyboardType}
-            maxLength={maxLength}
-            secureTextEntry={secureTextEntry}
-            placeholder={emptyValue}
-            placeholderTextColor={theme.colors.placeholder}
-            style={[styles.fieldInput, { color: theme.colors.text, borderColor: theme.colors.border }]}
-          />
-        ) : (
-          <Text style={[styles.fieldValue, { color: theme.colors.text }]}>{value.trim() || emptyValue}</Text>
-        )}
-        {!trailingBelow ? trailing : null}
-      </View>
-      {trailingBelow && trailing ? <View style={styles.trailingBelow}>{trailing}</View> : null}
-    </View>
+    <Screen>
+      <StatusBar style={themeName === 'dark' ? 'light' : 'dark'} />
+      <TopActions showLogout={false} />
+      <Card variant="alt">
+        <View style={styles.headerRow}>
+          <Skeleton width={72} height={72} rounded accessibilityLabel={t.profile.studentTitle} />
+          <View style={styles.headerCopy}>
+            <Skeleton width="75%" height={26} accessibilityLabel={t.profile.studentTitle} />
+            <Skeleton width="48%" accessibilityLabel={t.profile.fields.studentCode} />
+            <Skeleton width="42%" height={28} rounded accessibilityLabel={t.profile.studentTitle} />
+          </View>
+        </View>
+      </Card>
+      <Card><Skeleton height={180} accessibilityLabel={t.profile.sections.study} /></Card>
+      <Card><Skeleton height={110} accessibilityLabel={t.profile.sections.academic} /></Card>
+    </Screen>
   );
 }
 
 export default function ProfileScreen({ navigation }: ProfileScreenProps) {
-  const { profile, user, theme, themeName, language, updateProfile, logout } = useApp();
-  const [draftProfile, setDraftProfile] = useState<StudentProfile>(profile);
-  const [isEditing, setIsEditing] = useState(false);
-  const [isIinVisible, setIsIinVisible] = useState(false);
+  const { theme, themeName, language, role, user, logout } = useApp();
   const t = translations[language];
   const profileText = t.profile;
   const studentNavigation = navigation.getParent<NativeStackNavigationProp<StudentStackParamList>>();
+  const userId = user?.userId;
+  const fetchProfile = useCallback(() => getProfile(), []);
+  const { data: profile, status, refresh, isRefreshing } = useApiData<StudentProfileResponse>(
+    fetchProfile,
+    role === 'STUDENT'
+  );
+  const [localPhotoUri, setLocalPhotoUri] = useState<string | null>(null);
 
-  const updateDraft = <Key extends keyof StudentProfile>(key: Key, value: StudentProfile[Key]) => {
-    setDraftProfile((current) => ({ ...current, [key]: value }));
-  };
+  useEffect(() => {
+    let active = true;
 
-  const getDisplayedIin = (iin: string) => {
-    const digits = iin.replace(/\D/g, '');
-    if (isIinVisible) {
-      return digits || profileText.emptyValue;
-    }
-    const lastFour = digits.slice(-4).padStart(4, '•');
-    return digits ? profileText.maskedIin(lastFour) : profileText.emptyValue;
-  };
-
-  const isValidBirthDate = (value: string) => {
-    const match = /^(\d{2})\.(\d{2})\.(\d{4})$/.exec(value);
-    if (!match) {
-      return false;
+    if (role !== 'STUDENT' || !userId) {
+      setLocalPhotoUri(null);
+      return () => {
+        active = false;
+      };
     }
 
-    const day = Number(match[1]);
-    const month = Number(match[2]);
-    const year = Number(match[3]);
-    const date = new Date(0);
-    date.setFullYear(year, month - 1, day);
-    const today = new Date();
-    today.setHours(0, 0, 0, 0);
+    void getLocalProfilePhoto(userId).then((photoUri) => {
+      if (active) {
+        setLocalPhotoUri(photoUri);
+      }
+    }).catch((error: unknown) => {
+      console.error('Failed to load the local profile photo.', error);
+      if (active) {
+        Alert.alert(t.errorTitle, profileText.photo.storageError);
+      }
+    });
 
-    return date.getFullYear() === year
-      && date.getMonth() === month - 1
-      && date.getDate() === day
-      && date <= today;
-  };
+    return () => {
+      active = false;
+    };
+  }, [language, profileText.photo.storageError, role, t.errorTitle, userId]);
 
-  const handleSave = async () => {
-    if (!draftProfile.fullName.trim()) {
-      Alert.alert(t.errorTitle, profileText.validation.required);
-      return;
-    }
-    if (!/^\d{12}$/.test(draftProfile.iin)) {
-      Alert.alert(t.errorTitle, profileText.validation.invalidIin);
-      return;
-    }
-    if (!draftProfile.studentId.trim()) {
-      Alert.alert(t.errorTitle, profileText.validation.requiredStudentId);
-      return;
-    }
-    if (!isValidBirthDate(draftProfile.birthDate)) {
-      Alert.alert(t.errorTitle, profileText.validation.invalidBirthDate);
-      return;
-    }
-    if (!draftProfile.group.trim()) {
-      Alert.alert(t.errorTitle, profileText.validation.requiredGroup);
-      return;
-    }
-    if (!Number.isInteger(draftProfile.course) || draftProfile.course < 1 || draftProfile.course > 6) {
-      Alert.alert(t.errorTitle, profileText.validation.invalidCourse);
+  const handleLocalPhotoChange = useCallback(async (photoUri: string | null): Promise<void> => {
+    if (!userId) {
       return;
     }
 
-    await updateProfile(draftProfile);
-    setIsEditing(false);
-  };
-
-  const handleCancel = () => {
-    setDraftProfile(profile);
-    setIsEditing(false);
-  };
-
-  const handleLogout = async () => {
     try {
-      await logout();
-    } catch {
-      Alert.alert(t.errorTitle, t.logoutFailed);
+      await saveLocalProfilePhoto(userId, photoUri);
+      setLocalPhotoUri(photoUri);
+    } catch (error) {
+      console.error('Failed to save the local profile photo.', error);
+      Alert.alert(t.errorTitle, profileText.photo.storageError);
     }
+  }, [profileText.photo.storageError, t.errorTitle, userId]);
+
+  const confirmLogout = () => {
+    Alert.alert(profileText.confirmLogoutTitle, profileText.confirmLogoutMessage, [
+      { text: profileText.actions.cancel, style: 'cancel' },
+      {
+        text: t.logout,
+        style: 'destructive',
+        onPress: () => {
+          void logout().catch(() => Alert.alert(t.errorTitle, t.logoutFailed));
+        }
+      }
+    ]);
   };
 
-  const renderTextField = (
-    label: string,
-    value: string,
-    onChangeText: (nextValue: string) => void,
-    keyboardType: 'default' | 'numeric' = 'default'
-  ) => (
-    <ProfileField
-      label={label}
-      value={value}
-      emptyValue={profileText.emptyValue}
-      theme={theme}
-      editing={isEditing}
-      onChangeText={onChangeText}
-      keyboardType={keyboardType}
-    />
-  );
-
-  const renderChoiceField = <Value extends string | number>(
-    label: string,
-    value: Value,
-    choices: readonly { value: Value; label: string }[],
-    onSelect: (nextValue: Value) => void
-  ) => (
-    <ProfileField
-      label={label}
-      value={choices.find((choice) => choice.value === value)?.label ?? profileText.emptyValue}
-      emptyValue={profileText.emptyValue}
-      theme={theme}
-      editing={isEditing}
-      trailing={isEditing ? (
-        <View style={styles.choiceList}>
-          {choices.map((choice) => (
-            <Pressable
-              key={choice.value}
-              accessibilityRole="button"
-              accessibilityState={{ selected: choice.value === value }}
-              onPress={() => onSelect(choice.value)}
-              style={[styles.choiceButton, {
-                backgroundColor: choice.value === value ? theme.colors.primary : theme.colors.surfaceMuted,
-                borderColor: theme.colors.border
-              }]}
-            >
-              <Text style={[styles.choiceText, {
-                color: choice.value === value ? theme.colors.background : theme.colors.text
-              }]}>
-                {choice.label}
-              </Text>
-            </Pressable>
-          ))}
-        </View>
-      ) : undefined}
-      trailingBelow
-    />
-  );
-
-  const iinAction = (
-    <Pressable
-      accessibilityRole="button"
-      accessibilityLabel={isIinVisible ? profileText.actions.hideIin : profileText.actions.showIin}
-      onPress={() => setIsIinVisible((visible) => !visible)}
-      style={[styles.iinButton, { borderColor: theme.colors.border }]}
-    >
-      <Text style={[styles.iinButtonText, { color: theme.colors.primary }]}>
-        {isIinVisible ? profileText.actions.hideIin : profileText.actions.showIin}
-      </Text>
-    </Pressable>
-  );
-
-  return (
-    <KeyboardAvoidingView style={[styles.keyboardContainer, { backgroundColor: theme.colors.background }]} behavior={Platform.OS === 'ios' ? 'padding' : undefined}>
-      <ScrollView
-        contentContainerStyle={[styles.container, { backgroundColor: theme.colors.background, padding: theme.spacing.lg }]}
-        keyboardShouldPersistTaps="handled"
-      >
+  if (role !== 'STUDENT') {
+    return (
+      <Screen>
         <StatusBar style={themeName === 'dark' ? 'light' : 'dark'} />
         <TopActions showLogout={false} />
+        <EmptyState
+          icon="school-outline"
+          text={t.dashboard.studentOnlyMessage}
+          accessibilityLabel={t.dashboard.studentOnlyMessage}
+        />
+        <Button
+          label={t.logout}
+          icon="logout"
+          variant="destructive"
+          onPress={confirmLogout}
+        />
+      </Screen>
+    );
+  }
+
+  if (!profile && status === 'loading') {
+    return <ProfileSkeleton />;
+  }
+
+  if (!profile && status === 'error') {
+    return (
+      <Screen>
+        <StatusBar style={themeName === 'dark' ? 'light' : 'dark'} />
+        <TopActions showLogout={false} />
+        <ErrorState
+          message={t.dashboard.loadError}
+          retryLabel={t.dashboard.retry}
+          onRetry={() => { void refresh(); }}
+        />
+      </Screen>
+    );
+  }
+
+  if (!profile) {
+    return <ProfileSkeleton />;
+  }
+
+  const academicStatuses: Record<string, string> = profileText.apiValues.academicStatus;
+  const studyForms: Record<string, string> = profileText.apiValues.studyForm;
+  const studyLanguages: Record<string, string> = profileText.apiValues.studyLanguage;
+  const academicStatusLabel = academicStatuses[profile.academicStatus]
+    ?? profileText.unknownAcademicStatus;
+  const academicStatusVariant = ACADEMIC_STATUS_VARIANTS[profile.academicStatus] ?? 'neutral';
+
+  return (
+    <Screen refreshing={isRefreshing} onRefresh={() => { void refresh(); }}>
+      <StatusBar style={themeName === 'dark' ? 'light' : 'dark'} />
+      <TopActions showLogout={false} />
+      {status === 'error' ? (
+        <ErrorState
+          message={t.dashboard.loadError}
+          retryLabel={t.dashboard.retry}
+          onRetry={() => { void refresh(); }}
+        />
+      ) : null}
+
+      <Card variant="alt">
+        <View style={styles.headerRow}>
+          <Avatar
+            name={profile.fullName}
+            photoUri={localPhotoUri ?? profile.photoUrl}
+            size={76}
+            accessibilityLabel={t.profile.photo.photoLabel}
+          />
+          <View style={styles.headerCopy}>
+            <Text style={[theme.typography.subtitle, { color: theme.colors.text }]}>
+              {profile.fullName}
+            </Text>
+            <Text style={[theme.typography.caption, { color: theme.colors.textMuted }]}>
+              {profileText.fields.studentCode}
+            </Text>
+            <Text style={[theme.typography.body, { color: theme.colors.text }]}>
+              {profile.studentCode}
+            </Text>
+            <StatusBadge label={academicStatusLabel} variant={academicStatusVariant} />
+          </View>
+        </View>
+      </Card>
+
+      <SectionHeader title={profileText.sections.photo} />
+      <ProfilePhoto
+        value={localPhotoUri}
+        onChange={(photoUri) => { void handleLocalPhotoChange(photoUri); }}
+      />
+      <Text style={[theme.typography.caption, styles.localPhotoNote, { color: theme.colors.textMuted }]}>
+        {profileText.photo.localOnly}
+      </Text>
+
+      <SectionHeader title={profileText.sections.study} />
+      <Card>
+        <ListItem
+          icon="account-group-outline"
+          title={profileText.fields.group}
+          subtitle={profile.group.name}
+          rightValue={profile.group.code}
+        />
+        <ListItem
+          icon="numeric"
+          title={profileText.fields.course}
+          rightValue={String(profile.course)}
+        />
+        <ListItem
+          icon="school-outline"
+          title={profileText.fields.program}
+          subtitle={profile.program.name}
+          rightValue={profile.program.code}
+        />
+        <ListItem
+          icon="domain"
+          title={profileText.fields.institute}
+          subtitle={profile.institute.name}
+        />
+        <ListItem
+          icon="office-building-outline"
+          title={profileText.fields.department}
+          subtitle={profile.department.name}
+          rightValue={profile.department.code}
+        />
+        <ListItem
+          icon="clock-time-four-outline"
+          title={profileText.fields.studyForm}
+          subtitle={studyForms[profile.studyForm] ?? profileText.emptyValue}
+        />
+        <ListItem
+          icon="translate"
+          title={profileText.fields.studyLanguage}
+          subtitle={studyLanguages[profile.studyLanguage] ?? profileText.emptyValue}
+        />
+      </Card>
+
+      <SectionHeader title={profileText.sections.academic} />
+      <View style={styles.statsGrid}>
+        <StatCard
+          label={profileText.stats.gpa}
+          value={new Intl.NumberFormat(
+            { ru: 'ru-RU', en: 'en-US', kk: 'kk-KZ' }[language],
+            { minimumFractionDigits: 2, maximumFractionDigits: 2 }
+          ).format(profile.gpa)}
+          icon="school-outline"
+        />
+        <StatCard
+          label={profileText.stats.earnedCredits}
+          value={String(profile.earnedCredits)}
+          icon="book-check-outline"
+        />
+      </View>
+      <Card>
+        <ListItem
+          icon="card-account-details-outline"
+          title={profileText.fields.iin}
+          subtitle={profile.iin ?? profileText.emptyValue}
+        />
+      </Card>
+
+      <SectionHeader title={t.profileMoreTitle} />
+      <Card>
         <ListItem
           icon="view-grid-outline"
           title={t.profileMoreTitle}
@@ -243,166 +304,21 @@ export default function ProfileScreen({ navigation }: ProfileScreenProps) {
             onPress={() => studentNavigation?.navigate('DesignPreview')}
           />
         ) : null}
+      </Card>
 
-      <Text style={[styles.screenTitle, { color: theme.colors.text }]}>{profileText.studentTitle}</Text>
-      <ProfilePhoto
-        value={draftProfile.photoUri}
-        onChange={(photoUri) => updateDraft('photoUri', photoUri)}
-        editable={isEditing}
+      <Button
+        label={t.logout}
+        icon="logout"
+        variant="destructive"
+        onPress={confirmLogout}
       />
-      <View style={styles.profileHeader}>
-        <View style={styles.headerInfo}>
-          <Text style={[styles.headerName, { color: theme.colors.text }]}>{draftProfile.fullName.trim() || profileText.emptyValue}</Text>
-          <Text style={[styles.headerDetail, { color: theme.colors.mutedText }]}>{draftProfile.group.trim() || profileText.emptyValue}</Text>
-          <Text style={[styles.headerDetail, { color: theme.colors.mutedText }]}>
-            {profileText.values.academicStatus[draftProfile.academicStatus]}
-          </Text>
-        </View>
-      </View>
-
-      <Text style={[styles.sectionTitle, { color: theme.colors.text }]}>{profileText.sections.personalData}</Text>
-      {renderTextField(profileText.fields.fullName, draftProfile.fullName, (value) => updateDraft('fullName', value))}
-      <ProfileField
-        label={profileText.fields.iin}
-        value={isEditing ? draftProfile.iin : getDisplayedIin(profile.iin)}
-        emptyValue={profileText.emptyValue}
-        theme={theme}
-        editing={isEditing}
-        onChangeText={(value) => updateDraft('iin', value.replace(/\D/g, '').slice(0, 12))}
-        keyboardType="number-pad"
-        maxLength={12}
-        secureTextEntry={isEditing && !isIinVisible}
-        trailing={iinAction}
-      />
-      {renderTextField(profileText.fields.birthDate, draftProfile.birthDate, (value) => updateDraft('birthDate', value))}
-      {renderChoiceField(
-        profileText.fields.gender,
-        draftProfile.gender,
-        [
-          { value: 'male', label: profileText.values.gender.male },
-          { value: 'female', label: profileText.values.gender.female }
-        ] satisfies readonly { value: Gender; label: string }[],
-        (value) => updateDraft('gender', value)
-      )}
-
-      <Text style={[styles.sectionTitle, { color: theme.colors.text }]}>{profileText.sections.study}</Text>
-      {renderTextField(profileText.fields.studentId, draftProfile.studentId, (value) => updateDraft('studentId', value))}
-      {renderTextField(profileText.fields.group, draftProfile.group, (value) => updateDraft('group', value))}
-      {renderChoiceField(
-        profileText.fields.course,
-        draftProfile.course,
-        [1, 2, 3, 4, 5, 6].map((course) => ({ value: course, label: String(course) })),
-        (value) => updateDraft('course', value)
-      )}
-      {renderChoiceField(
-        profileText.fields.studyForm,
-        draftProfile.studyForm,
-        [
-          { value: 'fullTime', label: profileText.values.studyForm.fullTime },
-          { value: 'partTime', label: profileText.values.studyForm.partTime }
-        ] satisfies readonly { value: StudyForm; label: string }[],
-        (value) => updateDraft('studyForm', value)
-      )}
-      {renderChoiceField(
-        profileText.fields.studyLanguage,
-        draftProfile.studyLanguage,
-        [
-          { value: 'kk', label: profileText.values.studyLanguage.kk },
-          { value: 'ru', label: profileText.values.studyLanguage.ru },
-          { value: 'en', label: profileText.values.studyLanguage.en }
-        ] satisfies readonly { value: StudyLanguage; label: string }[],
-        (value) => updateDraft('studyLanguage', value)
-      )}
-      {renderTextField(profileText.fields.specialty, draftProfile.specialty, (value) => updateDraft('specialty', value))}
-      {renderTextField(profileText.fields.institute, draftProfile.institute, (value) => updateDraft('institute', value))}
-      {renderTextField(profileText.fields.department, draftProfile.department, (value) => updateDraft('department', value))}
-      {renderChoiceField(
-        profileText.fields.academicStatus,
-        draftProfile.academicStatus,
-        [
-          { value: 'studying', label: profileText.values.academicStatus.studying },
-          { value: 'academicLeave', label: profileText.values.academicStatus.academicLeave },
-          { value: 'graduate', label: profileText.values.academicStatus.graduate },
-          { value: 'expelled', label: profileText.values.academicStatus.expelled }
-        ] satisfies readonly { value: AcademicStatus; label: string }[],
-        (value) => updateDraft('academicStatus', value)
-      )}
-
-      <View style={styles.actions}>
-        {isEditing ? (
-          <>
-            <Pressable
-              accessibilityRole="button"
-              onPress={() => { void handleSave(); }}
-              style={({ pressed }) => [styles.actionButton, {
-                backgroundColor: pressed ? theme.colors.primaryPressed : theme.colors.primary
-              }]}
-            >
-              <Text style={[styles.primaryButtonText, { color: theme.colors.background }]}>{profileText.actions.save}</Text>
-            </Pressable>
-            <Pressable
-              accessibilityRole="button"
-              onPress={handleCancel}
-              style={[styles.actionButton, styles.secondaryAction, { backgroundColor: theme.colors.surface, borderColor: theme.colors.border }]}
-            >
-              <Text style={[styles.secondaryButtonText, { color: theme.colors.text }]}>{profileText.actions.cancel}</Text>
-            </Pressable>
-          </>
-        ) : (
-          <Pressable
-            accessibilityRole="button"
-            onPress={() => {
-              setDraftProfile(profile);
-              setIsEditing(true);
-            }}
-            style={({ pressed }) => [styles.actionButton, {
-              backgroundColor: pressed ? theme.colors.primaryPressed : theme.colors.primary
-            }]}
-          >
-            <Text style={[styles.primaryButtonText, { color: theme.colors.background }]}>{profileText.actions.edit}</Text>
-          </Pressable>
-        )}
-        <Pressable
-          accessibilityRole="button"
-          onPress={() => { void handleLogout(); }}
-          style={[styles.actionButton, styles.logoutButton, { backgroundColor: theme.colors.surface, borderColor: theme.colors.border }]}
-        >
-          <Text style={[styles.secondaryButtonText, { color: theme.colors.text }]}>{t.logout}</Text>
-        </Pressable>
-      </View>
-      <Text style={[styles.accountLogin, { color: theme.colors.mutedText }]}>
-        {t.accountLabel}: {user?.email ?? t.accountUnavailable}
-      </Text>
-      </ScrollView>
-    </KeyboardAvoidingView>
+    </Screen>
   );
 }
 
 const styles = StyleSheet.create({
-  keyboardContainer: { flex: 1 },
-  container: { flexGrow: 1, gap: 10 },
-  screenTitle: { fontSize: 28, fontWeight: '800', marginBottom: 8 },
-  profileHeader: { flexDirection: 'row', alignItems: 'center', gap: 18, marginBottom: 16 },
-  headerInfo: { flex: 1, gap: 6 },
-  headerName: { fontSize: 21, fontWeight: '800' },
-  headerDetail: { fontSize: 15 },
-  sectionTitle: { fontSize: 20, fontWeight: '800', marginTop: 20, marginBottom: 2 },
-  fieldCard: { width: '100%', padding: 14, borderWidth: 1, borderRadius: 12 },
-  fieldLabel: { fontSize: 13, fontWeight: '600', marginBottom: 7 },
-  fieldValueRow: { flexDirection: 'row', alignItems: 'center', gap: 8 },
-  trailingBelow: { marginTop: 12 },
-  fieldValue: { flex: 1, fontSize: 16, fontWeight: '600' },
-  fieldInput: { flex: 1, minHeight: 40, borderBottomWidth: 1, paddingVertical: 4, fontSize: 16 },
-  iinButton: { borderWidth: 1, borderRadius: 8, paddingHorizontal: 10, paddingVertical: 8 },
-  iinButtonText: { fontSize: 12, fontWeight: '700' },
-  choiceList: { flexDirection: 'row', flexWrap: 'wrap', gap: 8 },
-  choiceButton: { minHeight: 36, justifyContent: 'center', borderWidth: 1, borderRadius: 8, paddingHorizontal: 10, paddingVertical: 6 },
-  choiceText: { fontSize: 13, fontWeight: '600' },
-  actions: { gap: 10, marginTop: 20, marginBottom: 10 },
-  actionButton: { minHeight: 50, justifyContent: 'center', alignItems: 'center', borderRadius: 12, paddingHorizontal: 18 },
-  secondaryAction: { borderWidth: 1 },
-  logoutButton: { borderWidth: 1 },
-  primaryButtonText: { fontSize: 16, fontWeight: '700' },
-  secondaryButtonText: { fontSize: 16, fontWeight: '700' },
-  accountLogin: { fontSize: 13, textAlign: 'center', marginBottom: 8 }
+  headerRow: { flexDirection: 'row', alignItems: 'center', gap: 14 },
+  headerCopy: { flex: 1, alignItems: 'flex-start', gap: 5 },
+  localPhotoNote: { textAlign: 'center', paddingHorizontal: 8 },
+  statsGrid: { flexDirection: 'row', flexWrap: 'wrap', gap: 12 }
 });

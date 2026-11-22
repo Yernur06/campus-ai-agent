@@ -12,28 +12,10 @@ import { login as loginWithApi, logout as logoutFromApi, me, refresh } from '../
 import { clearTokens, hasStoredTokens } from '../services/tokenStorage';
 import { setSessionExpiredHandler } from '../services/http';
 import type { AuthUser, UserRole } from '../types/api';
-import type { StudentProfile } from '../types/student';
 
 const LEGACY_ACCOUNT_STORAGE_KEY = '@campus/account';
 const LEGACY_SESSION_STORAGE_KEY = '@campus/session';
-const PROFILE_STORAGE_KEY = '@campus/profile';
-
-const createEmptyProfile = (fullName = ''): StudentProfile => ({
-  fullName,
-  photoUri: null,
-  iin: '',
-  studentId: '',
-  birthDate: '',
-  gender: 'male',
-  group: '',
-  course: 1,
-  studyForm: 'fullTime',
-  studyLanguage: 'ru',
-  specialty: '',
-  institute: '',
-  department: '',
-  academicStatus: 'studying'
-});
+const LEGACY_PROFILE_STORAGE_KEY = '@campus/profile';
 
 type AppContextValue = {
   themeName: ThemeName;
@@ -43,8 +25,6 @@ type AppContextValue = {
   toggleLanguage: () => void;
   user: AuthUser | null;
   role: UserRole | null;
-  profile: StudentProfile;
-  updateProfile: (partial: Partial<StudentProfile>) => Promise<void>;
   isAuthLoading: boolean;
   login: (email: string, password: string) => Promise<void>;
   logout: () => Promise<void>;
@@ -54,7 +34,6 @@ const AppContext = createContext<AppContextValue | undefined>(undefined);
 
 export function AppProvider({ children }: PropsWithChildren) {
   const [user, setUser] = useState<AuthUser | null>(null);
-  const [profile, setProfile] = useState<StudentProfile>(() => createEmptyProfile());
   const [isAuthLoading, setIsAuthLoading] = useState(true);
   const [themeName, setThemeName] = useState<ThemeName>('dark');
   const [language, setLanguage] = useState<Language>('ru');
@@ -73,18 +52,9 @@ export function AppProvider({ children }: PropsWithChildren) {
       try {
         await AsyncStorage.multiRemove([
           LEGACY_ACCOUNT_STORAGE_KEY,
-          LEGACY_SESSION_STORAGE_KEY
+          LEGACY_SESSION_STORAGE_KEY,
+          LEGACY_PROFILE_STORAGE_KEY
         ]);
-
-        const storedProfile = await AsyncStorage.getItem(PROFILE_STORAGE_KEY);
-        let savedProfile: StudentProfile | null = null;
-        if (storedProfile) {
-          try {
-            savedProfile = JSON.parse(storedProfile) as StudentProfile;
-          } catch {
-            await AsyncStorage.removeItem(PROFILE_STORAGE_KEY);
-          }
-        }
 
         let restoredUser: AuthUser | null = null;
         if (await hasStoredTokens()) {
@@ -101,13 +71,11 @@ export function AppProvider({ children }: PropsWithChildren) {
         }
 
         if (active) {
-          setProfile(savedProfile ?? createEmptyProfile(restoredUser?.email ?? ''));
           setUser(restoredUser);
         }
       } catch {
-        console.error('Failed to restore the saved profile or mobile session.');
+        console.error('Failed to restore the mobile session.');
         if (active) {
-          setProfile(createEmptyProfile());
           setUser(null);
         }
       } finally {
@@ -129,12 +97,6 @@ export function AppProvider({ children }: PropsWithChildren) {
     setUser(session.user);
   };
 
-  const handleUpdateProfile = async (partial: Partial<StudentProfile>): Promise<void> => {
-    const updatedProfile = { ...profile, ...partial };
-    await AsyncStorage.setItem(PROFILE_STORAGE_KEY, JSON.stringify(updatedProfile));
-    setProfile(updatedProfile);
-  };
-
   const handleLogout = async (): Promise<void> => {
     try {
       await logoutFromApi();
@@ -151,8 +113,6 @@ export function AppProvider({ children }: PropsWithChildren) {
     toggleLanguage: () => setLanguage(getNextLanguage),
     user,
     role: user?.role ?? null,
-    profile,
-    updateProfile: handleUpdateProfile,
     isAuthLoading,
     login: handleLogin,
     logout: handleLogout

@@ -12,6 +12,7 @@ export const translations = {
       fields: {
         fullName: 'ФИО',
         photo: 'Фото',
+        studentCode: 'Код студента',
         iin: 'ИИН',
         studentId: 'ID студента',
         birthDate: 'Дата рождения',
@@ -21,6 +22,7 @@ export const translations = {
         studyForm: 'Форма обучения',
         studyLanguage: 'Язык обучения',
         specialty: 'Специальность / образовательная программа',
+        program: 'Образовательная программа',
         institute: 'Институт',
         department: 'Кафедра',
         academicStatus: 'Академический статус'
@@ -28,11 +30,13 @@ export const translations = {
       photo: {
         photoLabel: 'Фото профиля',
         noPhoto: 'Нет фото',
+        localOnly: 'Выбранное фото хранится только на этом устройстве. Фото университета не изменяется.',
+        storageError: 'Не удалось сохранить локальное фото.',
         choosePhoto: 'Выбрать фото',
         takePhoto: 'Сделать фото',
         deletePhoto: 'Удалить фото',
         deleteTitle: 'Удалить фото?',
-        deleteMessage: 'Фото будет удалено из профиля. Оригинал в галерее не изменится.',
+        deleteMessage: 'Выбранное локальное фото будет удалено. Фото университета и оригинал в галерее не изменятся.',
         cancel: 'Отмена',
         delete: 'Удалить',
         cameraPermissionDenied: 'Доступ к камере запрещён.',
@@ -54,6 +58,17 @@ export const translations = {
           expelled: 'Отчислен'
         }
       },
+      apiValues: {
+        studyForm: { FULL_TIME: 'Очная', PART_TIME: 'Заочная' },
+        studyLanguage: { KK: 'Қазақша', RU: 'Русский', EN: 'English' },
+        academicStatus: {
+          STUDYING: 'Обучается',
+          ACADEMIC_LEAVE: 'Академический отпуск',
+          GRADUATE: 'Выпускник',
+          EXPELLED: 'Отчислен'
+        }
+      },
+      stats: { gpa: 'Средний балл', earnedCredits: 'Набрано кредитов' },
       actions: {
         edit: 'Редактировать',
         save: 'Сохранить',
@@ -62,7 +77,15 @@ export const translations = {
         showIin: 'Показать ИИН',
         hideIin: 'Скрыть ИИН'
       },
-      sections: { personalData: 'Личные данные', study: 'Учёба' },
+      sections: {
+        personalData: 'Личные данные',
+        study: 'Данные обучения',
+        academic: 'Академические показатели',
+        photo: 'Фото профиля'
+      },
+      unknownAcademicStatus: 'Статус не указан',
+      confirmLogoutTitle: 'Выйти из аккаунта?',
+      confirmLogoutMessage: 'Вы уверены, что хотите завершить сеанс?',
       validation: {
         required: 'Заполните обязательное поле.',
         requiredStudentId: 'Укажите ID студента.',
@@ -73,6 +96,33 @@ export const translations = {
         photoPermissionDenied: 'Разрешите доступ к галерее, чтобы выбрать фото.',
         photoPickerError: 'Не удалось открыть галерею.'
       }
+    },
+    dashboard: {
+      greeting: (firstName: string) => `Здравствуйте, ${firstName}!`,
+      defaultName: 'студент',
+      avatarLabel: (name: string) => `Фото профиля: ${name}`,
+      loading: 'Загрузка панели студента...',
+      stats: {
+        gpa: 'Средний балл',
+        currentSemester: 'Текущий семестр',
+        earnedCredits: 'Набрано кредитов',
+        academicDebts: 'Академические задолженности'
+      },
+      noCurrentSemester: 'Нет активного семестра',
+      debtsWarning: (count: number) => `Академические задолженности: ${count}`,
+      nextLessons: 'Ближайшие занятия',
+      importantNotifications: 'Важные уведомления',
+      emptyLessons: 'Ближайших занятий нет.',
+      emptyNotifications: 'Важных уведомлений нет.',
+      studentOnlyMessage: 'Этот раздел доступен только студентам.',
+      loadError: 'Не удалось загрузить данные студента.',
+      retry: 'Повторить',
+      timeRange: (start: string, end: string) => `${start}–${end}`,
+      classroom: (building: string, room: string) => `Корпус ${building}, аудитория ${room}`,
+      lessonDetails: (classroom: string, lessonType: string) => `${classroom} · ${lessonType}`,
+      unknownLessonType: 'Другое занятие',
+      lessonTypes: { LECTURE: 'Лекция', PRACTICE: 'Практика', LAB: 'Лабораторная работа' },
+      priorities: { LOW: 'Низкий', NORMAL: 'Обычный', HIGH: 'Высокий', URGENT: 'Срочный' }
     },
     campusHubTitle: 'Campus Hub',
     portalEyebrow: 'УНИВЕРСИТЕТСКИЙ ПОРТАЛ',
@@ -290,6 +340,7 @@ export const translations = {
       fields: {
         fullName: 'Full name',
         photo: 'Photo',
+        studentCode: 'Student code',
         iin: 'National ID number',
         studentId: 'Student ID',
         birthDate: 'Date of birth',
@@ -299,6 +350,7 @@ export const translations = {
         studyForm: 'Study mode',
         studyLanguage: 'Language of instruction',
         specialty: 'Specialty / degree program',
+        program: 'Degree program',
         institute: 'Institute',
         department: 'Department',
         academicStatus: 'Academic status'
@@ -306,11 +358,13 @@ export const translations = {
       photo: {
         photoLabel: 'Profile photo',
         noPhoto: 'No photo',
+        localOnly: 'Your selected photo is stored on this device only. The university photo is not changed.',
+        storageError: 'Could not save the local photo.',
         choosePhoto: 'Choose photo',
         takePhoto: 'Take photo',
         deletePhoto: 'Delete photo',
         deleteTitle: 'Delete photo?',
-        deleteMessage: 'The photo will be removed from your profile. The original in your gallery will not be changed.',
+        deleteMessage: 'The selected local photo will be removed. The university photo and gallery original will not be changed.',
         cancel: 'Cancel',
         delete: 'Delete',
         cameraPermissionDenied: 'Camera access was denied.',
@@ -332,6 +386,17 @@ export const translations = {
           expelled: 'Expelled'
         }
       },
+      apiValues: {
+        studyForm: { FULL_TIME: 'Full-time', PART_TIME: 'Part-time' },
+        studyLanguage: { KK: 'Қазақша', RU: 'Русский', EN: 'English' },
+        academicStatus: {
+          STUDYING: 'Studying',
+          ACADEMIC_LEAVE: 'Academic leave',
+          GRADUATE: 'Graduate',
+          EXPELLED: 'Expelled'
+        }
+      },
+      stats: { gpa: 'Grade point average', earnedCredits: 'Credits earned' },
       actions: {
         edit: 'Edit',
         save: 'Save',
@@ -340,7 +405,15 @@ export const translations = {
         showIin: 'Show ID number',
         hideIin: 'Hide ID number'
       },
-      sections: { personalData: 'Personal information', study: 'Studies' },
+      sections: {
+        personalData: 'Personal information',
+        study: 'Study details',
+        academic: 'Academic summary',
+        photo: 'Profile photo'
+      },
+      unknownAcademicStatus: 'Status not provided',
+      confirmLogoutTitle: 'Sign out?',
+      confirmLogoutMessage: 'Are you sure you want to end this session?',
       validation: {
         required: 'This field is required.',
         requiredStudentId: 'Enter the student ID.',
@@ -351,6 +424,33 @@ export const translations = {
         photoPermissionDenied: 'Allow access to the photo library to choose a photo.',
         photoPickerError: 'Could not open the photo library.'
       }
+    },
+    dashboard: {
+      greeting: (firstName: string) => `Hello, ${firstName}!`,
+      defaultName: 'student',
+      avatarLabel: (name: string) => `Profile photo: ${name}`,
+      loading: 'Loading student dashboard...',
+      stats: {
+        gpa: 'Grade point average',
+        currentSemester: 'Current semester',
+        earnedCredits: 'Credits earned',
+        academicDebts: 'Academic debts'
+      },
+      noCurrentSemester: 'No active semester',
+      debtsWarning: (count: number) => `Academic debts: ${count}`,
+      nextLessons: 'Next lessons',
+      importantNotifications: 'Important notifications',
+      emptyLessons: 'There are no upcoming lessons.',
+      emptyNotifications: 'There are no important notifications.',
+      studentOnlyMessage: 'This section is available to students only.',
+      loadError: 'Could not load student data.',
+      retry: 'Retry',
+      timeRange: (start: string, end: string) => `${start}–${end}`,
+      classroom: (building: string, room: string) => `Building ${building}, room ${room}`,
+      lessonDetails: (classroom: string, lessonType: string) => `${classroom} · ${lessonType}`,
+      unknownLessonType: 'Other lesson',
+      lessonTypes: { LECTURE: 'Lecture', PRACTICE: 'Practice', LAB: 'Lab' },
+      priorities: { LOW: 'Low', NORMAL: 'Normal', HIGH: 'High', URGENT: 'Urgent' }
     },
     campusHubTitle: 'Campus Hub',
     portalEyebrow: 'CAMPUS PORTAL',
@@ -568,6 +668,7 @@ export const translations = {
       fields: {
         fullName: 'Аты-жөні',
         photo: 'Фото',
+        studentCode: 'Студент коды',
         iin: 'ЖСН',
         studentId: 'Студент ID',
         birthDate: 'Туған күні',
@@ -577,6 +678,7 @@ export const translations = {
         studyForm: 'Оқу түрі',
         studyLanguage: 'Оқыту тілі',
         specialty: 'Мамандық / білім беру бағдарламасы',
+        program: 'Білім беру бағдарламасы',
         institute: 'Институт',
         department: 'Кафедра',
         academicStatus: 'Академиялық мәртебесі'
@@ -584,11 +686,13 @@ export const translations = {
       photo: {
         photoLabel: 'Профиль фотосы',
         noPhoto: 'Фото жоқ',
+        localOnly: 'Таңдалған фото тек осы құрылғыда сақталады. Университеттегі фото өзгертілмейді.',
+        storageError: 'Жергілікті фотосуретті сақтау мүмкін болмады.',
         choosePhoto: 'Фото таңдау',
         takePhoto: 'Фото түсіру',
         deletePhoto: 'Фотосуретті жою',
         deleteTitle: 'Фотосуретті жоясыз ба?',
-        deleteMessage: 'Фото профильден жойылады. Галереядағы түпнұсқаға әсер етпейді.',
+        deleteMessage: 'Таңдалған жергілікті фото жойылады. Университет фотосы мен галереядағы түпнұсқа өзгермейді.',
         cancel: 'Болдырмау',
         delete: 'Жою',
         cameraPermissionDenied: 'Камераға кіруге рұқсат берілмеді.',
@@ -610,6 +714,17 @@ export const translations = {
           expelled: 'Оқудан шығарылған'
         }
       },
+      apiValues: {
+        studyForm: { FULL_TIME: 'Күндізгі', PART_TIME: 'Сырттай' },
+        studyLanguage: { KK: 'Қазақша', RU: 'Русский', EN: 'English' },
+        academicStatus: {
+          STUDYING: 'Оқиды',
+          ACADEMIC_LEAVE: 'Академиялық демалыс',
+          GRADUATE: 'Түлек',
+          EXPELLED: 'Оқудан шығарылған'
+        }
+      },
+      stats: { gpa: 'Орташа балл', earnedCredits: 'Жиналған кредиттер' },
       actions: {
         edit: 'Өңдеу',
         save: 'Сақтау',
@@ -618,7 +733,15 @@ export const translations = {
         showIin: 'ЖСН көрсету',
         hideIin: 'ЖСН жасыру'
       },
-      sections: { personalData: 'Жеке деректер', study: 'Оқу' },
+      sections: {
+        personalData: 'Жеке деректер',
+        study: 'Оқу деректері',
+        academic: 'Академиялық көрсеткіштер',
+        photo: 'Профиль фотосы'
+      },
+      unknownAcademicStatus: 'Мәртебе көрсетілмеген',
+      confirmLogoutTitle: 'Аккаунттан шығасыз ба?',
+      confirmLogoutMessage: 'Сеансты аяқтағыңыз келетініне сенімдісіз бе?',
       validation: {
         required: 'Міндетті өрісті толтырыңыз.',
         requiredStudentId: 'Студент ID енгізіңіз.',
@@ -629,6 +752,33 @@ export const translations = {
         photoPermissionDenied: 'Фото таңдау үшін галереяға рұқсат беріңіз.',
         photoPickerError: 'Галереяны ашу мүмкін болмады.'
       }
+    },
+    dashboard: {
+      greeting: (firstName: string) => `Сәлеметсіз бе, ${firstName}!`,
+      defaultName: 'студент',
+      avatarLabel: (name: string) => `Профиль фотосы: ${name}`,
+      loading: 'Студент панелі жүктелуде...',
+      stats: {
+        gpa: 'Орташа балл',
+        currentSemester: 'Ағымдағы семестр',
+        earnedCredits: 'Жиналған кредиттер',
+        academicDebts: 'Академиялық берешек'
+      },
+      noCurrentSemester: 'Белсенді семестр жоқ',
+      debtsWarning: (count: number) => `Академиялық берешек: ${count}`,
+      nextLessons: 'Алдағы сабақтар',
+      importantNotifications: 'Маңызды хабарландырулар',
+      emptyLessons: 'Алдағы сабақтар жоқ.',
+      emptyNotifications: 'Маңызды хабарландырулар жоқ.',
+      studentOnlyMessage: 'Бұл бөлім тек студенттерге қолжетімді.',
+      loadError: 'Студент деректерін жүктеу мүмкін болмады.',
+      retry: 'Қайталау',
+      timeRange: (start: string, end: string) => `${start}–${end}`,
+      classroom: (building: string, room: string) => `${building}-корпус, ${room}-аудитория`,
+      lessonDetails: (classroom: string, lessonType: string) => `${classroom} · ${lessonType}`,
+      unknownLessonType: 'Басқа сабақ',
+      lessonTypes: { LECTURE: 'Дәріс', PRACTICE: 'Практика', LAB: 'Зертханалық жұмыс' },
+      priorities: { LOW: 'Төмен', NORMAL: 'Қалыпты', HIGH: 'Жоғары', URGENT: 'Шұғыл' }
     },
     campusHubTitle: 'Campus Hub',
     portalEyebrow: 'КАМПУС ПОРТАЛЫ',

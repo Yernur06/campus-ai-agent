@@ -1,3 +1,5 @@
+import type { NavigatorScreenParams } from '@react-navigation/native';
+
 export type RootStackParamList = {
   Login: undefined;
   Register: undefined;
@@ -6,7 +8,7 @@ export type RootStackParamList = {
 
 export type StudentStackParamList = {
   MainTabs: undefined;
-  More: undefined;
+  More: NavigatorScreenParams<MoreStackParamList> | undefined;
   Details: { serviceId: string; title: string };
   DesignPreview: undefined;
 };
