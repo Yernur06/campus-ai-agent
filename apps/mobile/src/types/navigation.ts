@@ -10,6 +10,7 @@ export type StudentStackParamList = {
   MainTabs: undefined;
   More: NavigatorScreenParams<MoreStackParamList> | undefined;
   Details: { serviceId: string; title: string };
+  AcademicProfile: undefined;
   DesignPreview: undefined;
 };
 

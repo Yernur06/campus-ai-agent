@@ -289,6 +289,15 @@ export default function ProfileScreen({ navigation }: ProfileScreenProps) {
         />
       </Card>
 
+      <Card>
+        <ListItem
+          icon="chart-box-outline"
+          title={t.academicProfile.openCardTitle}
+          subtitle={t.academicProfile.openCardSubtitle}
+          onPress={() => studentNavigation?.navigate('AcademicProfile')}
+        />
+      </Card>
+
       <SectionHeader title={t.profileMoreTitle} />
       <Card>
         <ListItem

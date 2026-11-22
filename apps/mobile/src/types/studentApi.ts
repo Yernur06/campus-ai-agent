@@ -98,3 +98,67 @@ export interface StudentGpaResponse {
     gpa: number;
   }>;
 }
+
+export type CurriculumStatus =
+  | 'PASSED'
+  | 'IN_PROGRESS'
+  | 'NOT_STARTED'
+  | 'FAILED'
+  | 'LOCKED';
+
+export interface StudentCurriculumResponse {
+  years: Array<{
+    year: number;
+    semesters: Array<{
+      semesterNumber: number;
+      items: Array<{
+        id: string;
+        subjectId: string;
+        code: string;
+        name: string;
+        type: string;
+        credits: number;
+        prerequisites: Array<{ id: string; code: string; name: string }>;
+        status: CurriculumStatus;
+      }>;
+    }>;
+  }>;
+  progress: {
+    totalCredits: number;
+    earnedCredits: number;
+    percent: number;
+  };
+}
+
+export interface StudentAcademicProfileResponse {
+  semesterHistory: Array<{
+    semesterId: string;
+    semesterNumber: number;
+    startDate: string;
+    endDate: string;
+    gpa: number;
+    subjects: Array<{
+      subjectId: string;
+      code: string;
+      name: string;
+      credits: number;
+      status: string;
+      grades: Array<{
+        type: string;
+        score: number;
+        maxScore: number;
+        letter: string | null;
+      }>;
+    }>;
+    passedSubjects: number;
+    notPassedSubjects: number;
+  }>;
+  overallGpa: number;
+  rating: { rank: number; total: number };
+  academicDebts: Array<{ subjectId: string; code: string; name: string }>;
+  curriculumProgress: {
+    totalCredits: number;
+    earnedCredits: number;
+    percent: number;
+  };
+}

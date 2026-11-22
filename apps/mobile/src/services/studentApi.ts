@@ -1,6 +1,8 @@
 import { request } from './http';
 import type {
   StudentDashboardResponse,
+  StudentAcademicProfileResponse,
+  StudentCurriculumResponse,
   StudentFreeWindowsResponse,
   StudentGpaResponse,
   StudentGradesResponse,
@@ -55,4 +57,12 @@ export function getGrades(semesterId?: string): Promise<StudentGradesResponse> {
 
 export function getGpa(): Promise<StudentGpaResponse> {
   return request<StudentGpaResponse>(`${STUDENT_PREFIX}/gpa`);
+}
+
+export function getCurriculum(): Promise<StudentCurriculumResponse> {
+  return request<StudentCurriculumResponse>(`${STUDENT_PREFIX}/curriculum`);
+}
+
+export function getAcademicProfile(): Promise<StudentAcademicProfileResponse> {
+  return request<StudentAcademicProfileResponse>(`${STUDENT_PREFIX}/academic-profile`);
 }

@@ -1,6 +1,7 @@
 import { createNativeStackNavigator } from '@react-navigation/native-stack';
 import DetailsScreen from '../screens/DetailsScreen';
 import DesignPreviewScreen from '../screens/DesignPreviewScreen';
+import AcademicProfileScreen from '../screens/AcademicProfileScreen';
 import { translations } from '../constants/translations';
 import { useApp } from '../context/AppContext';
 import type { StudentStackParamList } from '../types/navigation';
@@ -17,6 +18,17 @@ export default function StudentNavigator() {
     <Stack.Navigator screenOptions={{ headerShown: false }}>
       <Stack.Screen name="MainTabs" component={MainTabs} />
       <Stack.Screen name="More" component={MoreNavigator} />
+      <Stack.Screen
+        name="AcademicProfile"
+        component={AcademicProfileScreen}
+        options={{
+          headerShown: true,
+          title: t.academicProfile.title,
+          headerStyle: { backgroundColor: theme.colors.surface },
+          headerTintColor: theme.colors.text,
+          headerTitleStyle: theme.typography.subtitle
+        }}
+      />
       <Stack.Screen
         name="Details"
         component={DetailsScreen}

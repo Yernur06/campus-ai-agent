@@ -1,6 +1,12 @@
 import { useCallback, useMemo, useState } from 'react';
 import { ScrollView, StyleSheet, Text, View } from 'react-native';
 import { StatusBar } from 'expo-status-bar';
+import type { CompositeScreenProps } from '@react-navigation/native';
+import type { BottomTabScreenProps } from '@react-navigation/bottom-tabs';
+import type {
+  NativeStackNavigationProp,
+  NativeStackScreenProps
+} from '@react-navigation/native-stack';
 import TopActions from '../components/TopActions';
 import {
   Card,
@@ -22,13 +28,18 @@ import { translations } from '../constants/translations';
 import { useApp } from '../context/AppContext';
 import { useApiData } from '../hooks/useApiData';
 import { getDashboard, getGpa, getGrades } from '../services/studentApi';
+import { CurriculumPlanPanel, type StudyMode } from './CurriculumPlanPanel';
 import type {
   StudentDashboardResponse,
   StudentGpaResponse,
   StudentGradesResponse
 } from '../types/studentApi';
+import type { MainTabParamList, StudentStackParamList } from '../types/navigation';
 
-type StudyMode = 'grades' | 'gpa' | 'plan';
+type StudyScreenProps = CompositeScreenProps<
+  BottomTabScreenProps<MainTabParamList, 'Study'>,
+  NativeStackScreenProps<StudentStackParamList, 'MainTabs'>
+>;
 
 type StudyData = {
   grades: StudentGradesResponse;
@@ -89,7 +100,7 @@ function StudySkeleton() {
   );
 }
 
-export default function StudyScreen() {
+export default function StudyScreen({ navigation }: StudyScreenProps) {
   const { theme, themeName, language, role } = useApp();
   const t = translations[language];
   const studyText = t.study;
@@ -107,6 +118,9 @@ export default function StudyScreen() {
     fetchStudyData,
     role === 'STUDENT'
   );
+  const studentNavigation = navigation.getParent<
+    NativeStackNavigationProp<StudentStackParamList>
+  >();
 
   const segments: readonly SegmentOption<StudyMode>[] = [
     { label: studyText.gradesMode, value: 'grades' },
@@ -140,6 +154,19 @@ export default function StudyScreen() {
     );
   }
 
+  if (mode === 'plan') {
+    return (
+      <CurriculumPlanPanel
+        navigation={studentNavigation}
+        currentSemesterNumber={data?.dashboard.currentSemester?.number ?? null}
+        segments={segments}
+        onModeChange={setMode}
+        refreshStudyData={refresh}
+        isStudyRefreshing={isRefreshing}
+      />
+    );
+  }
+
   if (!data && status === 'loading') {
     return (
       <Screen refreshing={isRefreshing} onRefresh={() => { void refresh(); }}>
@@ -151,6 +178,14 @@ export default function StudyScreen() {
           onChange={setMode}
           accessibilityLabel={studyText.modeLabel}
         />
+        <Card>
+          <ListItem
+            icon="chart-box-outline"
+            title={t.academicProfile.openCardTitle}
+            subtitle={t.academicProfile.openCardSubtitle}
+            onPress={() => studentNavigation?.navigate('AcademicProfile')}
+          />
+        </Card>
         <Card><Skeleton height={180} accessibilityLabel={studyText.loading} /></Card>
       </Screen>
     );
@@ -161,6 +196,14 @@ export default function StudyScreen() {
       <Screen>
         <StatusBar style={themeName === 'dark' ? 'light' : 'dark'} />
         <TopActions showLogout={false} />
+        <Card>
+          <ListItem
+            icon="chart-box-outline"
+            title={t.academicProfile.openCardTitle}
+            subtitle={t.academicProfile.openCardSubtitle}
+            onPress={() => studentNavigation?.navigate('AcademicProfile')}
+          />
+        </Card>
         <ErrorState
           message={studyText.loadError}
           retryLabel={studyText.retry}
@@ -362,13 +405,6 @@ export default function StudyScreen() {
       ) : null}
       {mode === 'grades' ? gradeContent : null}
       {mode === 'gpa' ? gpaContent : null}
-      {mode === 'plan' ? (
-        <EmptyState
-          icon="book-open-variant"
-          title={t.comingSoonTitle}
-          text={studyText.planComingSoon}
-        />
-      ) : null}
     </Screen>
   );
 }
