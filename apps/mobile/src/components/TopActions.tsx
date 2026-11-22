@@ -1,10 +1,7 @@
 import { MaterialCommunityIcons } from '@expo/vector-icons';
-import { useNavigation } from '@react-navigation/native';
-import type { NativeStackNavigationProp } from '@react-navigation/native-stack';
-import { Pressable, StyleSheet, Text, View } from 'react-native';
+import { Alert, Pressable, StyleSheet, Text, View } from 'react-native';
 import { useApp } from '../context/AppContext';
 import { getNextLanguage, translations } from '../constants/translations';
-import type { RootStackParamList } from '../types/navigation';
 
 export type TopActionsProps = {
   showLogout?: boolean;
@@ -12,12 +9,14 @@ export type TopActionsProps = {
 
 export default function TopActions({ showLogout = true }: TopActionsProps) {
   const { theme, themeName, language, toggleTheme, toggleLanguage, logout } = useApp();
-  const navigation = useNavigation<NativeStackNavigationProp<RootStackParamList>>();
   const t = translations[language];
 
   const handleLogout = async () => {
-    await logout();
-    navigation.replace('Login');
+    try {
+      await logout();
+    } catch {
+      Alert.alert(t.errorTitle, t.logoutFailed);
+    }
   };
 
   return (

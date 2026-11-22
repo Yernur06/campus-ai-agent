@@ -1,6 +1,7 @@
 import { StatusBar } from 'expo-status-bar';
 import { useState } from 'react';
 import {
+  ActivityIndicator,
   Alert,
   KeyboardAvoidingView,
   Platform,
@@ -12,50 +13,60 @@ import {
   View
 } from 'react-native';
 import TopActions from '../components/TopActions';
+import { CAMPUS_API_URL } from '../constants/config';
 import { translations } from '../constants/translations';
 import { useApp } from '../context/AppContext';
-import type { RootStackParamList } from '../types/navigation';
-import type { NativeStackScreenProps } from '@react-navigation/native-stack';
+import { ApiError } from '../types/api';
 
-type LoginScreenProps = NativeStackScreenProps<RootStackParamList, 'Login'>;
-
-const MIN_PASSWORD_LENGTH = 6;
-
-export default function LoginScreen({ navigation }: LoginScreenProps) {
-  const { account, theme, themeName, language, login } = useApp();
-  const [loginValue, setLoginValue] = useState('');
+export default function LoginScreen() {
+  const { theme, themeName, language, login } = useApp();
+  const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
   const [showPassword, setShowPassword] = useState(false);
+  const [isSubmitting, setIsSubmitting] = useState(false);
   const t = translations[language];
+  const hasApiUrl = Boolean(CAMPUS_API_URL?.trim());
+
+  const getLoginError = (error: unknown): string => {
+    if (!(error instanceof ApiError)) {
+      return t.loginFailed;
+    }
+    if (error.status === 401) {
+      return t.invalidCredentials;
+    }
+    if (error.status === 429) {
+      return t.tooManyAttempts;
+    }
+    if (error.status === 0) {
+      return t.connectionError;
+    }
+    if (error.status >= 500) {
+      return t.serverUnavailable;
+    }
+    return t.loginFailed;
+  };
 
   const handleSubmit = async () => {
-    if (!loginValue.trim()) {
+    if (isSubmitting) {
+      return;
+    }
+    if (!email.trim()) {
       Alert.alert(t.errorTitle, t.fillLogin);
       return;
     }
-
     if (!password) {
       Alert.alert(t.errorTitle, t.fillPassword);
       return;
     }
 
-    if (password.length < MIN_PASSWORD_LENGTH) {
-      Alert.alert(t.errorTitle, t.minPassword(MIN_PASSWORD_LENGTH));
-      return;
+    setIsSubmitting(true);
+    try {
+      await login(email.trim(), password);
+    } catch (error) {
+      Alert.alert(t.errorTitle, getLoginError(error));
+    } finally {
+      setIsSubmitting(false);
     }
-
-    if (!account) {
-      Alert.alert(t.errorTitle, t.registerFirst);
-      return;
-    }
-
-    if (account.login !== loginValue.trim() || account.password !== password) {
-      Alert.alert(t.errorTitle, t.invalidCredentials);
-      return;
-    }
-
-    await login();
-    navigation.replace('Main');
   };
 
   return (
@@ -75,13 +86,23 @@ export default function LoginScreen({ navigation }: LoginScreenProps) {
             <Text style={[styles.title, { color: theme.colors.text }]}>{t.welcome}</Text>
             <Text style={[styles.subtitle, { color: theme.colors.mutedText }]}>{t.loginSubtitle}</Text>
 
+            {!hasApiUrl ? (
+              <Text style={[styles.configurationError, { color: theme.colors.error }]}>
+                {t.apiUrlMissing}
+              </Text>
+            ) : null}
+
             <Text style={[styles.label, { color: theme.colors.text }]}>{t.login}</Text>
             <TextInput
-              value={loginValue}
-              onChangeText={setLoginValue}
+              value={email}
+              onChangeText={setEmail}
               placeholder={t.loginPlaceholder}
               placeholderTextColor={theme.colors.placeholder}
               autoCapitalize="none"
+              autoComplete="email"
+              keyboardType="email-address"
+              textContentType="emailAddress"
+              editable={!isSubmitting}
               style={[styles.input, { color: theme.colors.text, borderColor: theme.colors.border, backgroundColor: theme.colors.surfaceMuted }]}
             />
 
@@ -94,11 +115,15 @@ export default function LoginScreen({ navigation }: LoginScreenProps) {
                 placeholderTextColor={theme.colors.placeholder}
                 secureTextEntry={!showPassword}
                 autoCapitalize="none"
+                autoComplete="current-password"
+                textContentType="password"
+                editable={!isSubmitting}
                 style={[styles.passwordInput, { color: theme.colors.text }]}
               />
               <Pressable
                 accessibilityRole="button"
                 accessibilityLabel={showPassword ? t.hide : t.show}
+                disabled={isSubmitting}
                 onPress={() => setShowPassword((visible) => !visible)}
                 style={styles.visibilityButton}
               >
@@ -107,14 +132,22 @@ export default function LoginScreen({ navigation }: LoginScreenProps) {
             </View>
 
             <Pressable
+              accessibilityRole="button"
+              disabled={isSubmitting || !hasApiUrl}
               onPress={() => { void handleSubmit(); }}
-              style={({ pressed }) => [styles.submitButton, { backgroundColor: pressed ? theme.colors.primaryPressed : theme.colors.primary }]}
+              style={({ pressed }) => [
+                styles.submitButton,
+                {
+                  backgroundColor: pressed ? theme.colors.primaryPressed : theme.colors.primary,
+                  opacity: isSubmitting || !hasApiUrl ? 0.6 : 1
+                }
+              ]}
             >
-              <Text style={styles.submitText}>{t.loginButton}</Text>
-            </Pressable>
-
-            <Pressable onPress={() => navigation.navigate('Register')} style={styles.secondaryButton}>
-              <Text style={[styles.secondaryButtonText, { color: theme.colors.primary }]}>{t.registerButton}</Text>
+              {isSubmitting ? (
+                <ActivityIndicator color={theme.colors.background} />
+              ) : (
+                <Text style={[styles.submitText, { color: theme.colors.background }]}>{t.loginButton}</Text>
+              )}
             </Pressable>
           </View>
         </ScrollView>
@@ -143,6 +176,7 @@ const styles = StyleSheet.create({
   eyebrow: { fontSize: 12, fontWeight: '700', letterSpacing: 1.6, marginBottom: 14 },
   title: { fontSize: 32, fontWeight: '800', marginBottom: 8 },
   subtitle: { fontSize: 16, marginBottom: 28 },
+  configurationError: { fontSize: 14, lineHeight: 20, marginBottom: 8 },
   label: { fontSize: 14, fontWeight: '700', marginBottom: 8, marginTop: 14 },
   input: { height: 54, borderRadius: 12, borderWidth: 1, paddingHorizontal: 16, fontSize: 16 },
   passwordRow: { height: 54, flexDirection: 'row', alignItems: 'center', borderRadius: 12, borderWidth: 1 },
@@ -150,8 +184,5 @@ const styles = StyleSheet.create({
   visibilityButton: { paddingHorizontal: 14, paddingVertical: 10 },
   visibilityText: { fontSize: 13, fontWeight: '700' },
   submitButton: { height: 54, borderRadius: 12, justifyContent: 'center', alignItems: 'center', marginTop: 24 },
-  submitText: { color: '#FFFDF7', fontSize: 16, fontWeight: '800' },
-  secondaryButton: { alignItems: 'center', paddingVertical: 14, marginTop: 8 },
-  secondaryButtonText: { fontSize: 14, fontWeight: '700', textAlign: 'center' }
+  submitText: { fontSize: 16, fontWeight: '800' }
 });
-

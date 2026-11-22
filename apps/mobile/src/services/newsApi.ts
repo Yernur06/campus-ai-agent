@@ -1,4 +1,4 @@
-import { API_BASE_URL } from '../constants/config';
+import { NEWS_API_BASE_URL } from '../constants/config';
 import type { Post } from '../types/news';
 
 const REQUEST_TIMEOUT_MS = 10_000;
@@ -20,7 +20,7 @@ export async function fetchJson<T>(path: string, signal?: AbortSignal): Promise<
   }, REQUEST_TIMEOUT_MS);
 
   try {
-    const response = await fetch(`${API_BASE_URL.replace(/\/+$/, '')}${path}`, {
+    const response = await fetch(`${NEWS_API_BASE_URL.replace(/\/+$/, '')}${path}`, {
       method: 'GET',
       signal: controller.signal
     });

@@ -1,6 +1,3 @@
-import type { CompositeScreenProps } from '@react-navigation/native';
-import type { BottomTabScreenProps } from '@react-navigation/bottom-tabs';
-import type { NativeStackNavigationProp, NativeStackScreenProps } from '@react-navigation/native-stack';
 import { StatusBar } from 'expo-status-bar';
 import { useState, type ReactNode } from 'react';
 import { Alert, KeyboardAvoidingView, Platform, Pressable, ScrollView, StyleSheet, Text, TextInput, View, type KeyboardTypeOptions } from 'react-native';
@@ -9,12 +6,6 @@ import TopActions from '../components/TopActions';
 import { translations } from '../constants/translations';
 import { useApp } from '../context/AppContext';
 import type { AcademicStatus, Gender, StudyForm, StudyLanguage, StudentProfile } from '../types/student';
-import type { MainTabParamList, RootStackParamList } from '../types/navigation';
-
-type ProfileScreenProps = CompositeScreenProps<
-  BottomTabScreenProps<MainTabParamList, 'Profile'>,
-  NativeStackScreenProps<RootStackParamList>
->;
 
 type ProfileFieldProps = {
   label: string;
@@ -68,8 +59,8 @@ function ProfileField({
   );
 }
 
-export default function ProfileScreen({ navigation }: ProfileScreenProps) {
-  const { profile, account, theme, themeName, language, updateProfile, logout } = useApp();
+export default function ProfileScreen() {
+  const { profile, user, theme, themeName, language, updateProfile, logout } = useApp();
   const [draftProfile, setDraftProfile] = useState<StudentProfile>(profile);
   const [isEditing, setIsEditing] = useState(false);
   const [isIinVisible, setIsIinVisible] = useState(false);
@@ -145,9 +136,11 @@ export default function ProfileScreen({ navigation }: ProfileScreenProps) {
   };
 
   const handleLogout = async () => {
-    await logout();
-    const rootNavigation = navigation.getParent<NativeStackNavigationProp<RootStackParamList>>();
-    rootNavigation?.reset({ index: 0, routes: [{ name: 'Login' }] });
+    try {
+      await logout();
+    } catch {
+      Alert.alert(t.errorTitle, t.logoutFailed);
+    }
   };
 
   const renderTextField = (
@@ -354,7 +347,7 @@ export default function ProfileScreen({ navigation }: ProfileScreenProps) {
         </Pressable>
       </View>
       <Text style={[styles.accountLogin, { color: theme.colors.mutedText }]}>
-        {t.accountLabel}: {account?.login ?? t.accountUnavailable}
+        {t.accountLabel}: {user?.email ?? t.accountUnavailable}
       </Text>
       </ScrollView>
     </KeyboardAvoidingView>

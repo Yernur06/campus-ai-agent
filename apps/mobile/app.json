@@ -34,7 +34,8 @@
           "cameraPermission": "Allow MyFirstApp to use your camera to take a profile photo.",
           "photosPermission": "Allow MyFirstApp to access your photos to choose a profile photo."
         }
-      ]
+      ],
+      "expo-secure-store"
     ]
   }
 }
