@@ -11,6 +11,7 @@ import { ThrottlerModule } from '@nestjs/throttler';
 import { AuditModule } from './audit/audit.module';
 import { PolicyModule } from './policy/policy.module';
 import { StudentModule } from './student/student.module';
+import { pinoHttpOptions } from './config/pino-http.config';
 
 @Module({
   imports: [
@@ -26,6 +27,7 @@ import { StudentModule } from './student/student.module';
     ThrottlerModule.forRoot([{ ttl: 60_000, limit: 5 }]),
     LoggerModule.forRoot({
       pinoHttp: {
+        ...pinoHttpOptions,
         ...(process.env.NODE_ENV !== 'production' && {
           transport: {
             target: 'pino-pretty',
