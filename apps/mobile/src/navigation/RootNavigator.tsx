@@ -1,10 +1,9 @@
 import { NavigationContainer } from '@react-navigation/native';
 import { createNativeStackNavigator } from '@react-navigation/native-stack';
 import { ActivityIndicator, Alert, StyleSheet, View } from 'react-native';
-import DetailsScreen from '../screens/DetailsScreen';
-import EventRegistrationScreen from '../screens/EventRegistrationScreen';
 import LoginScreen from '../screens/LoginScreen';
 import RegisterScreen from '../screens/RegisterScreen';
+import StudentNavigator from './StudentNavigator';
 import { translations } from '../constants/translations';
 import { useApp } from '../context/AppContext';
 import type { RootStackParamList } from '../types/navigation';
@@ -32,21 +31,7 @@ export default function RootNavigator() {
         screenOptions={{ headerShown: false }}
       >
         {user ? (
-          <>
-            <Stack.Screen name="EventRegistration" component={EventRegistrationScreen} options={{ headerShown: false }} />
-            <Stack.Screen name="Main" component={MainTabs} options={{ headerShown: false }} />
-            <Stack.Screen
-              name="Details"
-              component={DetailsScreen}
-              options={({ route }) => ({
-                headerShown: true,
-                title: route.params?.title ?? t.routeNotFound,
-                headerStyle: { backgroundColor: theme.colors.surface },
-                headerTintColor: theme.colors.text,
-                headerTitleStyle: { color: theme.colors.text }
-              })}
-            />
-          </>
+          <Stack.Screen name="Main" component={StudentNavigator} options={{ headerShown: false }} />
         ) : (
           <>
             <Stack.Screen name="Login" component={LoginScreen} options={{ headerShown: false }} />

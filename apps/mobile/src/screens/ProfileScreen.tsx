@@ -1,3 +1,6 @@
+import type { CompositeScreenProps } from '@react-navigation/native';
+import type { BottomTabScreenProps } from '@react-navigation/bottom-tabs';
+import type { NativeStackNavigationProp, NativeStackScreenProps } from '@react-navigation/native-stack';
 import { StatusBar } from 'expo-status-bar';
 import { useState, type ReactNode } from 'react';
 import { Alert, KeyboardAvoidingView, Platform, Pressable, ScrollView, StyleSheet, Text, TextInput, View, type KeyboardTypeOptions } from 'react-native';
@@ -5,7 +8,14 @@ import ProfilePhoto from '../components/ProfilePhoto';
 import TopActions from '../components/TopActions';
 import { translations } from '../constants/translations';
 import { useApp } from '../context/AppContext';
+import { ListItem } from '../components/ui';
 import type { AcademicStatus, Gender, StudyForm, StudyLanguage, StudentProfile } from '../types/student';
+import type { MainTabParamList, StudentStackParamList } from '../types/navigation';
+
+type ProfileScreenProps = CompositeScreenProps<
+  BottomTabScreenProps<MainTabParamList, 'Profile'>,
+  NativeStackScreenProps<StudentStackParamList, 'MainTabs'>
+>;
 
 type ProfileFieldProps = {
   label: string;
@@ -59,13 +69,14 @@ function ProfileField({
   );
 }
 
-export default function ProfileScreen() {
+export default function ProfileScreen({ navigation }: ProfileScreenProps) {
   const { profile, user, theme, themeName, language, updateProfile, logout } = useApp();
   const [draftProfile, setDraftProfile] = useState<StudentProfile>(profile);
   const [isEditing, setIsEditing] = useState(false);
   const [isIinVisible, setIsIinVisible] = useState(false);
   const t = translations[language];
   const profileText = t.profile;
+  const studentNavigation = navigation.getParent<NativeStackNavigationProp<StudentStackParamList>>();
 
   const updateDraft = <Key extends keyof StudentProfile>(key: Key, value: StudentProfile[Key]) => {
     setDraftProfile((current) => ({ ...current, [key]: value }));
@@ -77,7 +88,7 @@ export default function ProfileScreen() {
       return digits || profileText.emptyValue;
     }
     const lastFour = digits.slice(-4).padStart(4, '•');
-    return digits ? `•••• •••• ${lastFour}` : profileText.emptyValue;
+    return digits ? profileText.maskedIin(lastFour) : profileText.emptyValue;
   };
 
   const isValidBirthDate = (value: string) => {
@@ -219,6 +230,19 @@ export default function ProfileScreen() {
       >
         <StatusBar style={themeName === 'dark' ? 'light' : 'dark'} />
         <TopActions showLogout={false} />
+        <ListItem
+          icon="view-grid-outline"
+          title={t.profileMoreTitle}
+          subtitle={t.profileMoreSubtitle}
+          onPress={() => studentNavigation?.navigate('More')}
+        />
+        {__DEV__ ? (
+          <ListItem
+            icon="palette-outline"
+            title={t.designPreviewLink}
+            onPress={() => studentNavigation?.navigate('DesignPreview')}
+          />
+        ) : null}
 
       <Text style={[styles.screenTitle, { color: theme.colors.text }]}>{profileText.studentTitle}</Text>
       <ProfilePhoto

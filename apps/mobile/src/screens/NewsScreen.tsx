@@ -11,20 +11,15 @@ import {
   type ListRenderItem
 } from 'react-native';
 import type { NativeStackScreenProps } from '@react-navigation/native-stack';
-import type { BottomTabScreenProps } from '@react-navigation/bottom-tabs';
-import type { CompositeScreenProps } from '@react-navigation/native';
 import TopActions from '../components/TopActions';
 import { translations } from '../constants/translations';
 import { useApp } from '../context/AppContext';
 import { savePost } from '../database/favorites';
 import { getPosts } from '../services/newsApi';
-import type { MainTabParamList, RootStackParamList } from '../types/navigation';
+import type { MoreStackParamList } from '../types/navigation';
 import type { NewsScreenState, Post } from '../types/news';
 
-type NewsScreenProps = CompositeScreenProps<
-  BottomTabScreenProps<MainTabParamList, 'News'>,
-  NativeStackScreenProps<RootStackParamList, 'Main'>
->;
+type NewsScreenProps = NativeStackScreenProps<MoreStackParamList, 'News'>;
 
 const initialState: NewsScreenState = {
   status: 'loading',
@@ -58,7 +53,7 @@ export default function NewsScreen(_props: NewsScreenProps) {
       }
     } catch (error) {
       if (mountedRef.current && !controller.signal.aborted) {
-        const message = error instanceof Error ? error.message : 'Unknown error.';
+        const message = error instanceof Error ? error.message : t.newsError;
         setNewsState((current) => ({
           status: isRefresh && current.status === 'success' ? 'success' : 'error',
           data: current.data,
@@ -88,6 +83,7 @@ export default function NewsScreen(_props: NewsScreenProps) {
     <View
       style={[
         styles.card,
+        theme.shadows.card,
         {
           backgroundColor: theme.colors.surface,
           borderColor: theme.colors.border,
@@ -225,11 +221,6 @@ const styles = StyleSheet.create({
     padding: 16,
     borderWidth: 1,
     borderRadius: 14,
-    shadowColor: '#000000',
-    shadowOpacity: 0.12,
-    shadowRadius: 8,
-    shadowOffset: { width: 0, height: 4 },
-    elevation: 2
   },
   cardRow: { flexDirection: 'row', alignItems: 'flex-start', justifyContent: 'space-between' },
   cardContent: { flex: 1, marginRight: 12 },

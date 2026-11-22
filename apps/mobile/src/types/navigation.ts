@@ -1,16 +1,29 @@
 export type RootStackParamList = {
   Login: undefined;
   Register: undefined;
-  EventRegistration: undefined;
   Main: undefined;
+};
+
+export type StudentStackParamList = {
+  MainTabs: undefined;
+  More: undefined;
   Details: { serviceId: string; title: string };
+  DesignPreview: undefined;
+};
+
+export type MoreStackParamList = {
+  Menu: undefined;
+  News: undefined;
+  Favorites: undefined;
+  Services: undefined;
+  EventRegistration: undefined;
 };
 
 export type MainTabParamList = {
   Home: undefined;
-  News: undefined;
-  Favorites: undefined;
-  Services: undefined;
+  Schedule: undefined;
+  Study: undefined;
+  CampusAI: undefined;
   Profile: undefined;
 };
 

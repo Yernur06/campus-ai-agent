@@ -1,19 +1,21 @@
 import { createBottomTabNavigator } from '@react-navigation/bottom-tabs';
-import { Ionicons, MaterialCommunityIcons } from '@expo/vector-icons';
+import { MaterialCommunityIcons } from '@expo/vector-icons';
 import type { ComponentProps } from 'react';
-import FavoritesScreen from '../screens/FavoritesScreen';
+import ComingSoonScreens from '../screens/ComingSoonScreens';
 import HomeScreen from '../screens/HomeScreen';
-import NewsScreen from '../screens/NewsScreen';
 import ProfileScreen from '../screens/ProfileScreen';
-import ServicesScreen from '../screens/ServicesScreen';
 import { translations } from '../constants/translations';
 import { useApp } from '../context/AppContext';
 import type { MainTabParamList } from '../types/navigation';
 
 const Tab = createBottomTabNavigator<MainTabParamList>();
-const tabIcons: Record<Exclude<keyof MainTabParamList, 'News' | 'Favorites'>, ComponentProps<typeof MaterialCommunityIcons>['name']> = {
-  Home: 'home-outline',
-  Services: 'view-grid-outline',
+type TabIconName = ComponentProps<typeof MaterialCommunityIcons>['name'];
+
+const tabIcons: Record<keyof MainTabParamList, TabIconName> = {
+  Home: 'home-variant-outline',
+  Schedule: 'calendar-month-outline',
+  Study: 'school-outline',
+  CampusAI: 'brain',
   Profile: 'account-outline'
 };
 
@@ -25,26 +27,28 @@ export function MainTabs() {
     <Tab.Navigator
       screenOptions={({ route }) => ({
         headerShown: false,
-        tabBarStyle: { backgroundColor: theme.colors.surface },
+        tabBarStyle: {
+          backgroundColor: theme.colors.surface,
+          borderTopColor: theme.colors.border,
+          height: 68,
+          paddingTop: theme.spacing.xs,
+          paddingBottom: theme.spacing.xs
+        },
         tabBarActiveTintColor: theme.colors.primary,
-        tabBarInactiveTintColor: theme.colors.mutedText,
-        tabBarIcon: ({ color, size }) => {
-          if (route.name === 'News') {
-            return <Ionicons name="newspaper-outline" size={size} color={color} />;
-          }
-
-          if (route.name === 'Favorites') {
-            return <MaterialCommunityIcons name="star-outline" size={size} color={color} />;
-          }
-
-          return <MaterialCommunityIcons name={tabIcons[route.name]} size={size} color={color} />;
-        }
+        tabBarInactiveTintColor: theme.colors.textMuted,
+        tabBarLabelStyle: {
+          fontSize: theme.typography.caption.fontSize - 1,
+          fontWeight: '600'
+        },
+        tabBarIcon: ({ color, size }) => (
+          <MaterialCommunityIcons name={tabIcons[route.name]} size={size} color={color} />
+        )
       })}
     >
       <Tab.Screen name="Home" component={HomeScreen} options={{ title: t.tabHome }} />
-      <Tab.Screen name="News" component={NewsScreen} options={{ title: t.tabNews }} />
-      <Tab.Screen name="Favorites" component={FavoritesScreen} options={{ title: t.tabFavorites }} />
-      <Tab.Screen name="Services" component={ServicesScreen} options={{ title: t.tabServices }} />
+      <Tab.Screen name="Schedule" component={ComingSoonScreens.Schedule} options={{ title: t.tabSchedule }} />
+      <Tab.Screen name="Study" component={ComingSoonScreens.Study} options={{ title: t.tabStudy }} />
+      <Tab.Screen name="CampusAI" component={ComingSoonScreens.CampusAI} options={{ title: t.tabCampusAI }} />
       <Tab.Screen name="Profile" component={ProfileScreen} options={{ title: t.tabProfile }} />
     </Tab.Navigator>
   );

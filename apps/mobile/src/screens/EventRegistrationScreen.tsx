@@ -11,12 +11,14 @@ import {
   TextInput,
   View
 } from 'react-native';
+import { MaterialCommunityIcons } from '@expo/vector-icons';
 import TopActions from '../components/TopActions';
 import { translations } from '../constants/translations';
 import { useApp } from '../context/AppContext';
-import type { RootStackParamList } from '../types/navigation';
+import type { MoreStackParamList } from '../types/navigation';
 
-export type EventType = 'Хакатон' | 'Семинар' | 'Шеберлік сабағы' | '';
+export type EventTypeKey = 'hackathon' | 'seminar' | 'workshop';
+export type EventType = EventTypeKey | '';
 
 export type FormErrors = {
   fullName?: string;
@@ -28,7 +30,7 @@ export type FormErrors = {
   accepted?: string;
 };
 
-export const eventTypeOptions = ['Хакатон', 'Семинар', 'Шеберлік сабағы'] as const;
+export const eventTypeOptions: readonly EventTypeKey[] = ['hackathon', 'seminar', 'workshop'];
 
 const isRealDate = (value: string): boolean => {
   const match = /^\d{4}-\d{2}-\d{2}$/.exec(value);
@@ -47,7 +49,7 @@ const isRealDate = (value: string): boolean => {
   );
 };
 
-type EventRegistrationScreenProps = NativeStackScreenProps<RootStackParamList, 'EventRegistration'>;
+type EventRegistrationScreenProps = NativeStackScreenProps<MoreStackParamList, 'EventRegistration'>;
 
 export default function EventRegistrationScreen({ navigation }: EventRegistrationScreenProps) {
   const { theme, themeName, language } = useApp();
@@ -56,7 +58,7 @@ export default function EventRegistrationScreen({ navigation }: EventRegistratio
   const [group, setGroup] = useState('');
   const [eventType, setEventType] = useState<EventType>('');
   const [eventDate, setEventDate] = useState('');
-  const [participants, setParticipants] = useState('1');
+  const [participants, setParticipants] = useState<string>(t.eventRegistration.participantsPlaceholder);
   const [comment, setComment] = useState('');
   const [accepted, setAccepted] = useState(false);
   const [errors, setErrors] = useState<FormErrors>({});
@@ -69,11 +71,10 @@ export default function EventRegistrationScreen({ navigation }: EventRegistratio
     });
   };
 
-  const eventTypeChoices = [
-    { value: 'Хакатон' as const, label: t.eventRegistration.eventTypeOptions.hackathon },
-    { value: 'Семинар' as const, label: t.eventRegistration.eventTypeOptions.seminar },
-    { value: 'Шеберлік сабағы' as const, label: t.eventRegistration.eventTypeOptions.workshop }
-  ];
+  const eventTypeChoices = eventTypeOptions.map((value) => ({
+    value,
+    label: t.eventRegistration.eventTypeOptions[value]
+  }));
 
   const validate = (): FormErrors => {
     const nextErrors: FormErrors = {};
@@ -325,11 +326,13 @@ export default function EventRegistrationScreen({ navigation }: EventRegistratio
                   styles.checkbox,
                   {
                     borderColor: errors.accepted ? theme.colors.error : theme.colors.border,
-                    backgroundColor: accepted ? theme.colors.primary : 'transparent'
+                    backgroundColor: accepted ? theme.colors.primary : theme.colors.surface
                   }
                 ]}
               >
-                {accepted ? <Text style={[styles.checkmark, { color: theme.colors.background }]}>✓</Text> : null}
+                {accepted ? (
+                  <MaterialCommunityIcons name="check" size={16} color={theme.colors.background} />
+                ) : null}
               </View>
               <Text style={[styles.checkboxLabel, { color: theme.colors.text }]}>{t.eventRegistration.acceptedLabel}</Text>
             </Pressable>
@@ -344,7 +347,7 @@ export default function EventRegistrationScreen({ navigation }: EventRegistratio
                 { backgroundColor: pressed ? theme.colors.primaryPressed : theme.colors.primary }
               ]}
             >
-              <Text style={[styles.submitText, { color: themeName === 'dark' ? '#161616' : '#FFFDF7' }]}>
+              <Text style={[styles.submitText, { color: theme.colors.background }]}>
                 {t.eventRegistration.submit}
               </Text>
             </Pressable>
@@ -409,7 +412,6 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     marginRight: 10
   },
-  checkmark: { fontSize: 16, fontWeight: '800' },
   checkboxLabel: { flex: 1, fontSize: 14, lineHeight: 20 },
   errorText: { marginTop: 6, fontSize: 12, fontWeight: '600' },
   submitButton: {

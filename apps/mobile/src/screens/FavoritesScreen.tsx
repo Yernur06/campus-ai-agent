@@ -1,6 +1,4 @@
-import type { BottomTabScreenProps } from '@react-navigation/bottom-tabs';
 import { useFocusEffect } from '@react-navigation/native';
-import type { CompositeScreenProps } from '@react-navigation/native';
 import type { NativeStackScreenProps } from '@react-navigation/native-stack';
 import { useCallback, useRef, useState } from 'react';
 import {
@@ -15,12 +13,9 @@ import {
 import { translations } from '../constants/translations';
 import { useApp } from '../context/AppContext';
 import { getSavedPosts, removeSaved, toggleRead, type SavedPost } from '../database/favorites';
-import type { MainTabParamList, RootStackParamList } from '../types/navigation';
+import type { MoreStackParamList } from '../types/navigation';
 
-type FavoritesScreenProps = CompositeScreenProps<
-  BottomTabScreenProps<MainTabParamList, 'Favorites'>,
-  NativeStackScreenProps<RootStackParamList, 'Main'>
->;
+type FavoritesScreenProps = NativeStackScreenProps<MoreStackParamList, 'Favorites'>;
 
 type FilterMode = 'all' | 'unread';
 
@@ -137,6 +132,7 @@ export default function FavoritesScreen(_props: FavoritesScreenProps) {
     <View
       style={[
         styles.card,
+        theme.shadows.card,
         {
           backgroundColor: theme.colors.surface,
           borderColor: theme.colors.border,
@@ -282,11 +278,6 @@ const styles = StyleSheet.create({
     padding: 16,
     borderRadius: 14,
     borderWidth: 1,
-    shadowColor: '#000000',
-    shadowOpacity: 0.1,
-    shadowRadius: 8,
-    shadowOffset: { width: 0, height: 4 },
-    elevation: 2
   },
   cardTitleRow: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', marginBottom: 8 },
   cardTitle: { fontSize: 17, fontWeight: '700', flex: 1, marginRight: 10 },

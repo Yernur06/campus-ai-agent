@@ -1,18 +1,17 @@
 import { StatusBar } from 'expo-status-bar';
 import { useState } from 'react';
 import {
-  ActivityIndicator,
   Alert,
   KeyboardAvoidingView,
   Platform,
   Pressable,
-  ScrollView,
   StyleSheet,
   Text,
   TextInput,
   View
 } from 'react-native';
 import TopActions from '../components/TopActions';
+import { Button, Card, Screen } from '../components/ui';
 import { CAMPUS_API_URL } from '../constants/config';
 import { translations } from '../constants/translations';
 import { useApp } from '../context/AppContext';
@@ -70,29 +69,32 @@ export default function LoginScreen() {
   };
 
   return (
-    <View style={[styles.screen, { backgroundColor: theme.colors.background }]}>
-      <StatusBar style={themeName === 'dark' ? 'light' : 'dark'} />
-      <KeyboardAvoidingView
-        behavior={Platform.OS === 'ios' ? 'padding' : undefined}
-        style={styles.keyboardAvoidingView}
-      >
-        <ScrollView
-          contentContainerStyle={[styles.container, { padding: theme.spacing.lg }]}
-          keyboardShouldPersistTaps="handled"
-        >
-          <TopActions showLogout={false} />
-          <View style={[styles.card, { backgroundColor: theme.colors.surfaceMuted, borderColor: theme.colors.border }]}>
-            <Text style={[styles.eyebrow, { color: theme.colors.primary }]}>CAMPUS PORTAL</Text>
-            <Text style={[styles.title, { color: theme.colors.text }]}>{t.welcome}</Text>
-            <Text style={[styles.subtitle, { color: theme.colors.mutedText }]}>{t.loginSubtitle}</Text>
+    <KeyboardAvoidingView
+      behavior={Platform.OS === 'ios' ? 'padding' : undefined}
+      style={styles.keyboardAvoidingView}
+    >
+      <Screen>
+        <StatusBar style={themeName === 'dark' ? 'light' : 'dark'} />
+        <TopActions showLogout={false} />
+        <Card variant="alt" style={styles.card}>
+          <Text style={[theme.typography.caption, { color: theme.colors.accent, fontWeight: '700' }]}>
+            {t.portalEyebrow}
+          </Text>
+          <Text style={[theme.typography.title, { color: theme.colors.text }]}>{t.welcome}</Text>
+          <Text style={[theme.typography.body, { color: theme.colors.textMuted }]}>
+            {t.loginSubtitle}
+          </Text>
 
-            {!hasApiUrl ? (
-              <Text style={[styles.configurationError, { color: theme.colors.error }]}>
-                {t.apiUrlMissing}
-              </Text>
-            ) : null}
+          {!hasApiUrl ? (
+            <Text style={[theme.typography.caption, { color: theme.colors.danger }]}>
+              {t.apiUrlMissing}
+            </Text>
+          ) : null}
 
-            <Text style={[styles.label, { color: theme.colors.text }]}>{t.login}</Text>
+          <View style={styles.fieldGroup}>
+            <Text style={[theme.typography.caption, styles.label, { color: theme.colors.text }]}>
+              {t.login}
+            </Text>
             <TextInput
               value={email}
               onChangeText={setEmail}
@@ -103,11 +105,22 @@ export default function LoginScreen() {
               keyboardType="email-address"
               textContentType="emailAddress"
               editable={!isSubmitting}
-              style={[styles.input, { color: theme.colors.text, borderColor: theme.colors.border, backgroundColor: theme.colors.surfaceMuted }]}
+              style={[styles.input, {
+                color: theme.colors.text,
+                borderColor: theme.colors.border,
+                backgroundColor: theme.colors.surface
+              }]}
             />
+          </View>
 
-            <Text style={[styles.label, { color: theme.colors.text }]}>{t.password}</Text>
-            <View style={[styles.passwordRow, { borderColor: theme.colors.border, backgroundColor: theme.colors.surfaceMuted }]}>
+          <View style={styles.fieldGroup}>
+            <Text style={[theme.typography.caption, styles.label, { color: theme.colors.text }]}>
+              {t.password}
+            </Text>
+            <View style={[styles.passwordRow, {
+              borderColor: theme.colors.border,
+              backgroundColor: theme.colors.surface
+            }]}>
               <TextInput
                 value={password}
                 onChangeText={setPassword}
@@ -125,64 +138,35 @@ export default function LoginScreen() {
                 accessibilityLabel={showPassword ? t.hide : t.show}
                 disabled={isSubmitting}
                 onPress={() => setShowPassword((visible) => !visible)}
+                hitSlop={8}
                 style={styles.visibilityButton}
               >
-                <Text style={[styles.visibilityText, { color: theme.colors.primary }]}>{showPassword ? t.hide : t.show}</Text>
+                <Text style={[theme.typography.caption, { color: theme.colors.primary, fontWeight: '700' }]}>
+                  {showPassword ? t.hide : t.show}
+                </Text>
               </Pressable>
             </View>
-
-            <Pressable
-              accessibilityRole="button"
-              disabled={isSubmitting || !hasApiUrl}
-              onPress={() => { void handleSubmit(); }}
-              style={({ pressed }) => [
-                styles.submitButton,
-                {
-                  backgroundColor: pressed ? theme.colors.primaryPressed : theme.colors.primary,
-                  opacity: isSubmitting || !hasApiUrl ? 0.6 : 1
-                }
-              ]}
-            >
-              {isSubmitting ? (
-                <ActivityIndicator color={theme.colors.background} />
-              ) : (
-                <Text style={[styles.submitText, { color: theme.colors.background }]}>{t.loginButton}</Text>
-              )}
-            </Pressable>
           </View>
-        </ScrollView>
-      </KeyboardAvoidingView>
-    </View>
+
+          <Button
+            label={t.loginButton}
+            onPress={() => { void handleSubmit(); }}
+            loading={isSubmitting}
+            disabled={!hasApiUrl}
+          />
+        </Card>
+      </Screen>
+    </KeyboardAvoidingView>
   );
 }
 
 const styles = StyleSheet.create({
-  screen: { flex: 1 },
   keyboardAvoidingView: { flex: 1 },
-  container: { flexGrow: 1, justifyContent: 'center' },
-  card: {
-    width: '100%',
-    maxWidth: 520,
-    alignSelf: 'center',
-    padding: 28,
-    borderRadius: 24,
-    borderWidth: 1,
-    shadowColor: '#000000',
-    shadowOpacity: 0.2,
-    shadowRadius: 18,
-    shadowOffset: { width: 0, height: 10 },
-    elevation: 6
-  },
-  eyebrow: { fontSize: 12, fontWeight: '700', letterSpacing: 1.6, marginBottom: 14 },
-  title: { fontSize: 32, fontWeight: '800', marginBottom: 8 },
-  subtitle: { fontSize: 16, marginBottom: 28 },
-  configurationError: { fontSize: 14, lineHeight: 20, marginBottom: 8 },
-  label: { fontSize: 14, fontWeight: '700', marginBottom: 8, marginTop: 14 },
-  input: { height: 54, borderRadius: 12, borderWidth: 1, paddingHorizontal: 16, fontSize: 16 },
-  passwordRow: { height: 54, flexDirection: 'row', alignItems: 'center', borderRadius: 12, borderWidth: 1 },
-  passwordInput: { flex: 1, height: '100%', paddingHorizontal: 16, fontSize: 16 },
-  visibilityButton: { paddingHorizontal: 14, paddingVertical: 10 },
-  visibilityText: { fontSize: 13, fontWeight: '700' },
-  submitButton: { height: 54, borderRadius: 12, justifyContent: 'center', alignItems: 'center', marginTop: 24 },
-  submitText: { fontSize: 16, fontWeight: '800' }
+  card: { width: '100%', maxWidth: 520, alignSelf: 'center' },
+  fieldGroup: { gap: 8 },
+  label: { fontWeight: '700' },
+  input: { minHeight: 52, borderRadius: 12, borderWidth: 1, paddingHorizontal: 16 },
+  passwordRow: { minHeight: 52, flexDirection: 'row', alignItems: 'center', borderRadius: 12, borderWidth: 1 },
+  passwordInput: { flex: 1, minHeight: 50, paddingHorizontal: 16 },
+  visibilityButton: { paddingHorizontal: 14, paddingVertical: 10 }
 });
