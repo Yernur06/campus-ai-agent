@@ -55,3 +55,46 @@ export interface StudentDashboardResponse {
   exams: Array<Record<string, unknown>>;
   assignments: Array<Record<string, unknown>>;
 }
+
+export interface StudentFreeWindow {
+  startTime: string;
+  endTime: string;
+  durationMinutes: number;
+}
+
+export interface StudentFreeWindowsResponse {
+  date: string;
+  windows: StudentFreeWindow[];
+}
+
+export interface StudentGradesResponse {
+  items: Array<{
+    enrollmentId: string;
+    semesterId: string;
+    semesterNumber: number;
+    subject: { id: string; code: string; name: string; credits: number };
+    status: string;
+    grades: Array<{
+      type: string;
+      score: number;
+      maxScore: number;
+      letter: string | null;
+      createdAt: string;
+    }>;
+  }>;
+}
+
+export interface StudentGpaResponse {
+  overallGpa: number;
+  earnedCredits: number;
+  semesters: Array<{
+    semesterId: string;
+    semesterNumber: number;
+    gpa: number;
+  }>;
+  trend: Array<{
+    semesterId: string;
+    semesterNumber: number;
+    gpa: number;
+  }>;
+}

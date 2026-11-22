@@ -4,6 +4,8 @@ import type { ComponentProps } from 'react';
 import ComingSoonScreens from '../screens/ComingSoonScreens';
 import HomeScreen from '../screens/HomeScreen';
 import ProfileScreen from '../screens/ProfileScreen';
+import ScheduleScreen from '../screens/ScheduleScreen';
+import StudyScreen from '../screens/StudyScreen';
 import { translations } from '../constants/translations';
 import { useApp } from '../context/AppContext';
 import type { MainTabParamList } from '../types/navigation';
@@ -46,8 +48,8 @@ export function MainTabs() {
       })}
     >
       <Tab.Screen name="Home" component={HomeScreen} options={{ title: t.tabHome }} />
-      <Tab.Screen name="Schedule" component={ComingSoonScreens.Schedule} options={{ title: t.tabSchedule }} />
-      <Tab.Screen name="Study" component={ComingSoonScreens.Study} options={{ title: t.tabStudy }} />
+      <Tab.Screen name="Schedule" component={ScheduleScreen} options={{ title: t.tabSchedule }} />
+      <Tab.Screen name="Study" component={StudyScreen} options={{ title: t.tabStudy }} />
       <Tab.Screen name="CampusAI" component={ComingSoonScreens.CampusAI} options={{ title: t.tabCampusAI }} />
       <Tab.Screen name="Profile" component={ProfileScreen} options={{ title: t.tabProfile }} />
     </Tab.Navigator>
