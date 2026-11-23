@@ -40,6 +40,11 @@ export default function MoreScreen({ navigation }: MoreScreenProps) {
           title={t.moreEventRegistration}
           onPress={() => navigation.navigate('EventRegistration')}
         />
+        <ListItem
+          icon="calendar-multiselect-outline"
+          title={t.moreEvents}
+          onPress={() => navigation.navigate('Events')}
+        />
       </Card>
     </Screen>
   );

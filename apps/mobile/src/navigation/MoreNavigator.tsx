@@ -1,5 +1,6 @@
 import { createNativeStackNavigator } from '@react-navigation/native-stack';
 import EventRegistrationScreen from '../screens/EventRegistrationScreen';
+import EventsScreen from '../screens/EventsScreen';
 import FavoritesScreen from '../screens/FavoritesScreen';
 import MoreScreen from '../screens/MoreScreen';
 import NewsScreen from '../screens/NewsScreen';
@@ -32,6 +33,7 @@ export default function MoreNavigator() {
         component={EventRegistrationScreen}
         options={{ title: t.moreEventRegistration }}
       />
+      <Stack.Screen name="Events" component={EventsScreen} options={{ title: t.events.title }} />
     </Stack.Navigator>
   );
 }

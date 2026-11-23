@@ -20,6 +20,7 @@ export type MoreStackParamList = {
   Favorites: undefined;
   Services: undefined;
   EventRegistration: undefined;
+  Events: undefined;
 };
 
 export type MainTabParamList = {

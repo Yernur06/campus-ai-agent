@@ -244,6 +244,11 @@ export default function HomeScreen({ navigation }: HomeScreenProps) {
           onPress={() => openMore('EventRegistration')}
         />
         <ListItem
+          icon="calendar-multiselect-outline"
+          title={t.moreEvents}
+          onPress={() => openMore('Events')}
+        />
+        <ListItem
           icon="view-grid-outline"
           title={t.moreServices}
           onPress={() => openMore('Services')}
