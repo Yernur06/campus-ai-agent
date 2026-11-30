@@ -1,12 +1,13 @@
 import type { CompositeScreenProps } from '@react-navigation/native';
 import type { BottomTabScreenProps } from '@react-navigation/bottom-tabs';
 import type { NativeStackNavigationProp, NativeStackScreenProps } from '@react-navigation/native-stack';
-import { useCallback } from 'react';
-import { StyleSheet, Text, View } from 'react-native';
+import { useCallback, useState } from 'react';
+import { StyleSheet, Text, TextInput, View } from 'react-native';
 import { StatusBar } from 'expo-status-bar';
 import TopActions from '../components/TopActions';
 import {
   Avatar,
+  Button,
   Card,
   EmptyState,
   ErrorState,
@@ -77,6 +78,7 @@ function DashboardSkeleton() {
 export default function HomeScreen({ navigation }: HomeScreenProps) {
   const { theme, themeName, language, role } = useApp();
   const t = translations[language];
+  const [aiQuestion, setAiQuestion] = useState('');
   const studentNavigation = navigation.getParent<NativeStackNavigationProp<StudentStackParamList>>();
   const fetchDashboard = useCallback(async (): Promise<DashboardData> => {
     const [dashboard, profile] = await Promise.all([getDashboard(), getProfile()]);
@@ -89,6 +91,17 @@ export default function HomeScreen({ navigation }: HomeScreenProps) {
 
   const openMore = (screen: keyof MoreStackParamList) => {
     studentNavigation?.navigate('More', { screen });
+  };
+
+  const openAiWithQuestion = () => {
+    const message = aiQuestion.trim();
+    if (!message) return;
+
+    navigation.navigate('CampusAI', {
+      initialMessage: message,
+      initialMessageId: String(Date.now())
+    });
+    setAiQuestion('');
   };
 
   if (role !== 'STUDENT') {
@@ -193,6 +206,42 @@ export default function HomeScreen({ navigation }: HomeScreenProps) {
         <StatusBadge label={t.dashboard.debtsWarning(debtCount)} variant="warning" />
       ) : null}
 
+      <Card variant="alt" padding="md">
+        <Text style={[theme.typography.subtitle, { color: theme.colors.text }]}>
+          {t.homeAi.title}
+        </Text>
+        <Text style={[theme.typography.caption, { color: theme.colors.textMuted }]}>
+          {t.homeAi.subtitle}
+        </Text>
+        <View style={styles.aiPromptRow}>
+          <TextInput
+            value={aiQuestion}
+            onChangeText={setAiQuestion}
+            placeholder={t.homeAi.placeholder}
+            placeholderTextColor={theme.colors.placeholder}
+            maxLength={1000}
+            returnKeyType="send"
+            onSubmitEditing={openAiWithQuestion}
+            accessibilityLabel={t.homeAi.placeholder}
+            style={[
+              styles.aiPromptInput,
+              {
+                color: theme.colors.text,
+                backgroundColor: theme.colors.surface,
+                borderColor: theme.colors.border,
+                borderRadius: theme.radius.md
+              }
+            ]}
+          />
+          <Button
+            label={t.homeAi.openButton}
+            icon="send"
+            disabled={!aiQuestion.trim()}
+            onPress={openAiWithQuestion}
+          />
+        </View>
+      </Card>
+
       <SectionHeader title={t.dashboard.nextLessons} />
       <Card>
         {dashboard.nextLessons.length === 0 ? (
@@ -261,5 +310,13 @@ export default function HomeScreen({ navigation }: HomeScreenProps) {
 const styles = StyleSheet.create({
   heroRow: { flexDirection: 'row', alignItems: 'center', gap: 14 },
   heroCopy: { flex: 1, gap: 6 },
-  statsGrid: { flexDirection: 'row', flexWrap: 'wrap', gap: 12 }
+  statsGrid: { flexDirection: 'row', flexWrap: 'wrap', gap: 12 },
+  aiPromptRow: { gap: 10 },
+  aiPromptInput: {
+    minHeight: 48,
+    borderWidth: 1,
+    paddingHorizontal: 14,
+    paddingVertical: 10,
+    fontSize: 15
+  }
 });

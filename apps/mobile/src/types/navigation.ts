@@ -27,7 +27,12 @@ export type MainTabParamList = {
   Home: undefined;
   Schedule: undefined;
   Study: undefined;
-  CampusAI: undefined;
+  CampusAI:
+    | {
+        initialMessage?: string;
+        initialMessageId?: string;
+      }
+    | undefined;
   Profile: undefined;
 };
 

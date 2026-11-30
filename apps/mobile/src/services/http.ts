@@ -14,6 +14,7 @@ export type ApiRequestOptions = Omit<RequestInit, 'body' | 'signal'> & {
   body?: unknown;
   authenticated?: boolean;
   retryOnUnauthorized?: boolean;
+  timeoutMs?: number;
 };
 
 type HttpResponse = {
@@ -57,15 +58,16 @@ async function sendRequest(
   options: ApiRequestOptions,
   accessToken: string | null
 ): Promise<HttpResponse> {
-  const controller = new AbortController();
-  const timeout = setTimeout(() => controller.abort(), REQUEST_TIMEOUT_MS);
   const {
     body,
     authenticated: _authenticated,
     retryOnUnauthorized: _retryOnUnauthorized,
+    timeoutMs = REQUEST_TIMEOUT_MS,
     headers: requestHeaders,
     ...requestOptions
   } = options;
+  const controller = new AbortController();
+  const timeout = setTimeout(() => controller.abort(), timeoutMs);
   const headers = new Headers(requestHeaders);
 
   if (body !== undefined && !headers.has('Content-Type')) {
