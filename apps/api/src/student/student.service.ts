@@ -367,6 +367,27 @@ export class StudentService {
     };
   }
 
+  async getDocumentTypes(
+    user: AuthenticatedUser,
+  ): Promise<Awaited<ReturnType<StudentRepository['findDocumentTypes']>>> {
+    await this.getOwnedStudentId(user);
+    return this.studentRepository.findDocumentTypes();
+  }
+
+  async searchCampus(
+    user: AuthenticatedUser,
+    query: string,
+  ): Promise<Awaited<ReturnType<StudentRepository['findCampusObjects']>>> {
+    await this.getOwnedStudentId(user);
+    return this.studentRepository.findCampusObjects(query);
+  }
+
+  async getAcademicDebts(
+    user: AuthenticatedUser,
+  ): Promise<StudentAcademicProfileResponse['academicDebts']> {
+    return (await this.getAcademicProfile(user)).academicDebts;
+  }
+
   private async getScheduleForDate(
     user: AuthenticatedUser,
     date: string,

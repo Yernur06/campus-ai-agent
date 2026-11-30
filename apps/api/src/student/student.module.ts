@@ -15,5 +15,6 @@ import { StudentService } from './student.service';
     AcademicRepository,
     ScheduleRepository,
   ],
+  exports: [StudentService],
 })
 export class StudentModule {}

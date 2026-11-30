@@ -131,6 +131,7 @@ enum AiMessageRole {
 }
 
 enum AiPendingActionStatus {
+  PENDING
   PROPOSED
   CONFIRMED
   REJECTED
@@ -618,7 +619,7 @@ model AiPendingAction {
   conversationId String                 @db.Uuid
   actionType     String
   payload        Json
-  status         AiPendingActionStatus  @default(PROPOSED)
+  status         AiPendingActionStatus  @default(PENDING)
   expiresAt      DateTime?
   confirmedAt    DateTime?
   executedAt     DateTime?

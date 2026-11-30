@@ -65,4 +65,35 @@ export class StudentRepository {
       select: { id: true, number: true, startDate: true, endDate: true },
     });
   }
+
+  findDocumentTypes() {
+    return this.prisma.documentType.findMany({
+      orderBy: { name: 'asc' },
+      select: { id: true, name: true, description: true },
+    });
+  }
+
+  findCampusObjects(query: string) {
+    return this.prisma.campusObject.findMany({
+      where: {
+        OR: [
+          { name: { contains: query, mode: 'insensitive' } },
+          { description: { contains: query, mode: 'insensitive' } },
+          { location: { contains: query, mode: 'insensitive' } },
+          { department: { name: { contains: query, mode: 'insensitive' } } },
+        ],
+      },
+      orderBy: { name: 'asc' },
+      take: 10,
+      select: {
+        id: true,
+        type: true,
+        name: true,
+        description: true,
+        location: true,
+        workingHours: true,
+        department: { select: { name: true } },
+      },
+    });
+  }
 }

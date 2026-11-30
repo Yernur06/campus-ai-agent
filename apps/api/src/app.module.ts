@@ -12,6 +12,7 @@ import { AuditModule } from './audit/audit.module';
 import { PolicyModule } from './policy/policy.module';
 import { StudentModule } from './student/student.module';
 import { pinoHttpOptions } from './config/pino-http.config';
+import { AiModule } from './ai/ai.module';
 
 @Module({
   imports: [
@@ -23,8 +24,23 @@ import { pinoHttpOptions } from './config/pino-http.config';
     AuditModule,
     PolicyModule,
     StudentModule,
+    AiModule,
     AuthModule,
-    ThrottlerModule.forRoot([{ ttl: 60_000, limit: 5 }]),
+    ThrottlerModule.forRoot({
+      throttlers: [{ ttl: 60_000, limit: 5 }],
+      getTracker: (request: Record<string, unknown>) => {
+        const user = request.user;
+        if (
+          typeof user === 'object' &&
+          user !== null &&
+          'userId' in user &&
+          typeof user.userId === 'string'
+        ) {
+          return user.userId;
+        }
+        return typeof request.ip === 'string' ? request.ip : 'unknown';
+      },
+    }),
     LoggerModule.forRoot({
       pinoHttp: {
         ...pinoHttpOptions,

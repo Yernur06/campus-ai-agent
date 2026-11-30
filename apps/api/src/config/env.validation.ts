@@ -7,9 +7,9 @@ const environmentSchema = z.object({
   JWT_EXPIRES_IN: z.string().regex(/^[1-9]\d*(s|m|h|d)$/),
   JWT_REFRESH_SECRET: z.string().min(1),
   JWT_REFRESH_EXPIRES_IN: z.string().regex(/^[1-9]\d*(s|m|h|d)$/),
-  LLM_PROVIDER: z.string().min(1),
-  LLM_API_KEY: z.string().min(1),
-  LLM_MODEL: z.string().min(1),
+  LLM_PROVIDER: z.enum(['anthropic', 'openai', 'rules']).default('rules'),
+  LLM_API_KEY: z.string().optional().default(''),
+  LLM_MODEL: z.string().min(1).default('gpt-4o-mini'),
   WEB_URL: z.string().url(),
 });
 
